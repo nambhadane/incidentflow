@@ -1,1 +1,29 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@theme {
+  --color-indigo-600: #4f46e5;
+  --color-slate-900: #0f172a;
+  --color-slate-50: #f8fafc;
+  --color-slate-500: #64748b;
+  --color-green-600: #16a34a;
+  --color-red-600: #dc2626;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { @apply outline-2 outline-offset-4 outline-indigo-600; }
+.primary {
+  @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60;
+}
+.field {
+  @apply min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-12 text-base shadow-sm transition-colors placeholder:text-slate-500 focus:border-indigo-600 focus:outline-none focus:ring-3 focus:ring-indigo-100 aria-invalid:border-red-600;
+}
+.brand-panel {
+  background-color: #0f172a;
+  background-image: radial-gradient(#818cf820 1px, transparent 1px);
+  background-size: 20px 20px;
+}

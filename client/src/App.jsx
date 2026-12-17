@@ -1,14 +1,62 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Home from './pages/Home.jsx';
+﻿import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { useAuth } from './hooks/useAuth.js';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import PublicRoute from './components/PublicRoute.jsx';
+import LoadingSpinner from './components/LoadingSpinner.jsx';
+import ConnectionStatus from './components/ConnectionStatus.jsx';
+import AuthLayout from './layouts/AuthLayout.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 
-function App() {
+function AppRoutes() {
+  const { isAuthenticated, loading, unavailable, refreshUser } = useAuth();
+
+  if (loading) return (
+    <main role="status" className="flex min-h-dvh items-center justify-center gap-3">
+      <LoadingSpinner /> Checking your session…
+    </main>
+  );
+
+  if (unavailable) return (
+    <main className="mx-auto max-w-lg px-6 py-20">
+      <h1 className="text-3xl font-bold">We couldn’t check your session</h1>
+      <p role="alert" className="my-4 text-slate-600">Check your connection and try again.</p>
+      <button className="primary" onClick={() => refreshUser()}>Retry session</button>
+      <ConnectionStatus />
+    </main>
+  );
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />} />
+      <Route element={<PublicRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+      </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Route>
+      <Route path="*" element={
+        <main className="mx-auto max-w-lg px-6 py-24 text-center">
+          <p className="font-bold text-indigo-600">404</p>
+          <h1 className="my-5 text-3xl font-bold">We couldn’t find that page</h1>
+          <Link className="font-semibold text-indigo-700 underline" to="/">Return to IncidentFlow</Link>
+        </main>
+      } />
+    </Routes>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider><AppRoutes /></AuthProvider>
+      <Toaster position="top-center" />
+    </BrowserRouter>
+  );
+}

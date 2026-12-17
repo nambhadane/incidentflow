@@ -4,9 +4,11 @@
 
 During an outage, ownership, investigation notes and fixes often get scattered across conversations. IncidentFlow aims to give developers and DevOps teams one incident record from first alert to resolution.
 
-## Phase 3 · Authentication and authorization
+## Phase 4 · Incident and service APIs
 
-Register a member account, sign in, reload the protected dashboard and sign out. The dashboard shows the current user's profile, role, API availability and MongoDB readiness. Admin promotion is a local operation. Incident tracking, collaboration and analytics are on the [roadmap](docs/checklist.md).
+The Express API supports service administration, incident reporting, assignment, investigation comments, resolution and reopening. All active accounts share one team workspace. Members can see every live incident. There is no organization or tenant separation.
+
+The React dashboard still shows the signed-in profile and connectivity checks. Incident screens are the [next phase](docs/checklist.md). See the [API walkthrough](docs/api-documentation.md#try-the-workflow) for a complete example using the existing browser session.
 
 ![IncidentFlow sign-in screen](docs/screenshots/login.png)
 
@@ -39,13 +41,25 @@ Open [IncidentFlow](http://localhost:5173). Register a new user, refresh the das
 
 ## Promote an administrator
 
-An operator with trusted server and database access can promote an existing active member. Verify the intended database and the identity of the account owner first. Email ownership verification is outside Phase 3. Replace the example address with the intended member's address.
+An operator with trusted server and database access can promote an existing active member. Verify the intended database and the identity of the account owner first. Email ownership verification is outside the current scope. Replace the example address with the intended member's address.
 
 ```powershell
 npm --prefix server run promote-admin -- member@example.org --confirm
 ```
 
 The command changes only the role and update timestamp. It never creates a user. Reload the dashboard to see the new role. There is no public role-changing endpoint.
+
+## Optional local service seed
+
+After promoting an existing local account, run this command from the repository root.
+
+```powershell
+npm --prefix server run seed-services -- --confirm
+```
+
+The command requires development or test mode and a plain loopback MongoDB URI with a database name, without credentials or options. It refuses production and Atlas connections. It uses the earliest active admin as creator and owner. Running it again preserves existing services, owners and inactive flags.
+
+The six names are Authentication Service, Payment API, Order Management Service, Notification Service, Database Service and Frontend Application. For Atlas, use the authenticated service creation endpoint. Startup never seeds data.
 
 ## Stack and checks
 
@@ -61,4 +75,4 @@ Tests require no Atlas account or .env file. The first run downloads and caches 
 
 ## AI development experience
 
-Codex assisted with development, troubleshooting and verification across Phases 1–3. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.
+Codex assisted with development, troubleshooting and verification across Phases 1–4. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.

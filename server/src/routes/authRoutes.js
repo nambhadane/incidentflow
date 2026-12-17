@@ -1,4 +1,5 @@
 ﻿import { Router } from 'express';
+import { handle } from '../utils/http.js';
 import { rateLimit } from 'express-rate-limit';
 import { register, login, me, logout } from '../controllers/authController.js';
 import { protect, requireDatabase } from '../middleware/authMiddleware.js';
@@ -21,8 +22,6 @@ export function authRoutes() {
     message: { error: 'Too many attempts. Try again in 15 minutes.' },
   });
 
-  // Express 4 needs rejected promises forwarded to the error handler.
-  const handle = action => (req, res, next) => action(req, res).catch(next);
   router.post('/register', attempts, validate(registerSchema), requireDatabase, handle(register));
   router.post('/login', attempts, validate(loginSchema), requireDatabase, handle(login));
   router.get('/me', requireDatabase, protect, me);

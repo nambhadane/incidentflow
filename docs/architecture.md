@@ -11,7 +11,7 @@ The root scripts run separate Vite and Express processes. Production must serve 
 
 ## Server and database
 
-The startup module loads server/.env outside test mode. Zod reports invalid field names without printing values. createApp builds Express independently of MongoDB startup. Health and readiness are available during connection attempts. Database-dependent auth routes require a successful readiness ping. Logout can still clear a cookie during an outage.
+The startup module loads server/.env outside test mode. Zod reports invalid field names without printing values. createApp builds Express independently of MongoDB startup. Health and readiness are available during connection attempts. Database-dependent auth and workspace routes require a successful readiness ping. Logout can still clear a cookie during an outage.
 
 Mongoose uses five-second server selection and connection timeouts. Initial failures retry after ten seconds. The driver monitors established connections for recovery. Readiness checks the connection state and issues a two-second ping. SIGINT and SIGTERM stop retries, drain HTTP requests and close MongoDB with a ten-second shutdown deadline.
 
@@ -33,13 +33,71 @@ Registration accepts a strict list of fields and always creates a member. The se
 
 The controller sends only id, name, email, role and lastLogin. A signed HS256 JWT contains the user ID as subject and issued/expiry timestamps. The token and host-only cookie both expire after eight hours. The cookie uses HttpOnly, SameSite=Lax, Path=/ and Secure in production. Logout clears the same cookie options.
 
-protect verifies the signature, algorithm and expiry, then loads the current active account from MongoDB. authorize checks the database role against the permitted roles and returns 403 on insufficient access. Use requireDatabase, protect and then authorize('admin') for a future admin-only resource. The test-only admin route exercises this chain's role check. Operators promote existing users through the [local CLI](../README.md#promote-an-administrator).
+protect verifies the signature, algorithm and expiry, then loads the current active account from MongoDB. authorize checks the database role against the permitted roles and returns 403 on insufficient access. Service writes and incident deletion use requireDatabase, protect and authorize('admin'). The test-only admin route exercises this chain's role check. Operators promote existing users through the [local CLI](../README.md#promote-an-administrator).
 
-Helmet adds response headers. Credentialed CORS and an explicit Origin check allow only the configured frontend. Every write requires a matching Origin, including login and logout. This is the server's CSRF check alongside SameSite cookies. See [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). JSON bodies are limited to 8 KB. Auth endpoints permit 120 requests per IP per minute with an additional combined 15 login and registration attempts per 15 minutes.
+Helmet adds response headers. Credentialed CORS and an explicit Origin check allow only the configured frontend. Every write requires a matching Origin, including login and logout. This is the server's CSRF check alongside SameSite cookies. See [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). Auth JSON bodies are limited to 8 KB and workspace requests to 128 KB. Auth endpoints permit 120 requests per IP per minute with an additional combined 15 login and registration attempts per 15 minutes.
 
 ## Limitations
 
 - Logout clears this browser's cookie. There is no server-side token revocation list. A previously copied valid token can remain valid until expiry unless the account is deactivated or deleted.
 - Role changes apply on the next protected request. A dashboard left open keeps its last profile and connection results until refreshed.
 - Rate limits are in process and reset on restart. Multi-instance deployment needs a shared store and correctly configured proxy trust.
-- Email verification, account recovery and multi-factor authentication are outside Phase 3. A duplicate signup returns 409 and therefore reveals whether an email is registered.
+- Email verification, account recovery and multi-factor authentication are outside the current scope. A duplicate signup returns 409 and therefore reveals whether an email is registered.
+
+## Phase 4 workspace
+
+All accounts share one team. There is no tenant boundary. Before onboarding multiple organizations, add workspace membership checks and scope every query, unique index and counter to the correct tenant.
+
+### Relationships and storage
+
+| Collection | Fields and relationships |
+| --- | --- |
+| Users | Existing accounts supply service owners, reporters, assignees, resolvers and activity actors. The assignment directory returns active users with only _id and name. |
+| Services | Trimmed name (1–100 characters), description (up to 500), owner and createdBy user references, isActive, timestamps and version. A case-insensitive unique index reserves names even after deactivation. |
+| Incidents | Unique incidentId, title (5–150), description (10–5000), severity (P1–P4, default P3), status (default Open), environment, service, reportedBy, optional assignedTo, lifecycle metadata, history, version, deletedAt and timestamps. |
+| Counters | One document keyed by incident. An atomic increment with upsert supplies the next number. Formatting pads to at least four digits. A unique incidentId index backs it up. Failed inserts can leave gaps. |
+
+Service and user references avoid duplicating profiles. The API populates only user IDs and names, plus service IDs, names and active flags. A service stays in MongoDB when deactivated, so older incidents still reference it. New links require a currently active service. Reference validation and the incident write are separate operations. An account or service could be deactivated between them.
+
+### Permissions
+
+| Action | Member | Admin |
+| --- | --- | --- |
+| View services | Active | Active and inactive |
+| Create, edit, deactivate or reactivate services | No | Yes |
+| View active user names, live incidents and activity | Yes | Yes |
+| Report incidents | Unassigned or assigned to self | Unassigned or any active user |
+| Edit title, description, severity, service or environment | Assigned to self or own unassigned report | Any live incident |
+| Assign | Claim unassigned work for self | Assign or reassign to an active user |
+| Advance status and resolve | Assigned to self | Any eligible incident |
+| Reopen | No | Yes, with reason |
+| Comment | Any live incident | Any live incident |
+| Soft delete | No | Yes |
+
+Members must claim an unassigned report before advancing it. A resolved incident remains visible until deleted. Only the status endpoint sets or clears resolution metadata.
+
+### Incident lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> Investigating
+    Investigating --> Identified
+    Identified --> Monitoring
+    Monitoring --> Resolved: Root cause and resolution required
+    Resolved --> Investigating: Admin supplies reopening reason
+```
+
+The transition function in server/src/services/incidentWorkflow.js validates the current state, actor and required details. It sets resolvedAt and resolvedBy on the server. resolutionDurationMs measures elapsed time since the original creation, including earlier cycles if reopened. Reopening copies the previous root cause, resolution, optional preventive action, resolver, time and duration into history before clearing current resolution fields.
+
+### Activity and concurrency
+
+Each incident embeds its own ordered activity array. An event contains a type, actor reference, timestamp and description. Changes include relevant old and new values. Comments and reopening reasons are plain strings. Render these as text in the future client.
+
+The initial insert includes creation and any initial assignment. Later writes use a single MongoDB update with a version and deletion check, field changes, a version increment and an append to history. If another request wins the race, the losing update returns 409 without writing a misleading event. The status change and the distinct resolution or reopening event are stored together. Comments use an atomic append and increment, so two commenters can both succeed. Service edits use Mongoose optimistic concurrency.
+
+Clients can send the version from their last read in If-Match. Without it, version checks protect changes that race during server processing. A later request from an old browser view can still overwrite a completed edit. On conflict, fetch the latest version and review the changes before resubmitting.
+
+Embedded history works with a standalone MongoDB instance and needs no multi-document transaction. Normal reads omit history. The activity endpoint returns the full timeline in chronological order, with insertion order breaking ties. This design is bounded by MongoDB's document size limit. Very long histories would need archival or a separate, transactionally maintained event collection.
+
+Deletion appends an event and sets deletedAt. List, count, detail, activity and mutation queries exclude deleted documents. Future analytics must also match `{ deletedAt: null }`. Compound indexes support recent incidents, status/severity and service or user filters. Literal case-insensitive substring searches may scan many records. Offset pagination has a stable ID tie-breaker but concurrent inserts can shift pages.

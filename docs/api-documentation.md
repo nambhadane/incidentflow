@@ -73,3 +73,101 @@ Invoke-RestMethod http://localhost:5000/api/ready
 ```
 
 PowerShell reports HTTP 503 as an error. Check database configuration and network access if it persists.
+
+## Workspace endpoints
+
+Use the authenticated session from login or registration. Every write must carry the configured frontend Origin. Use JSON for bodies. Resource paths use MongoDB _id values. Use the human-readable INC number in search. Single-record responses wrap the record in `{ "success": true, "data": ... }`. Collection responses use a data array. See the [permission matrix](architecture.md#permissions).
+
+| Method | Path | Success and input |
+| --- | --- | --- |
+| GET | /api/users | 200, active user IDs and names |
+| GET | /api/services | 200, active services for members, all for admins |
+| GET | /api/services/:id | 200, visible service |
+| POST | /api/services | 201, admin supplies name and optional description and owner ID. Owner defaults to creator. |
+| PATCH | /api/services/:id | 200, admin changes name, owner, description or isActive |
+| POST | /api/incidents | 201, title, description, environment, service ID and optional severity and assignedTo |
+| GET | /api/incidents | 200, filtered and paginated list |
+| GET | /api/incidents/:id | 200, incident with safe references and version |
+| PATCH | /api/incidents/:id | 200, edit title, description, environment, severity or service |
+| DELETE | /api/incidents/:id | 200, admin soft deletion returns incidentId |
+| PATCH | /api/incidents/:id/assign | 200, assignedTo must be an active user ID |
+| PATCH | /api/incidents/:id/status | 200, status and the details required for that transition |
+| POST | /api/incidents/:id/comments | 201, comment string of 1–2000 characters after trimming, returns the event |
+| GET | /api/incidents/:id/activity | 200, chronological activity with safely populated actors |
+
+Service and incident PATCH requests and incident DELETE accept an optional If-Match header containing the last seen numeric version, for example `If-Match: "2"`. PATCH requires at least one permitted field. Server-controlled IDs, history, reporter, timestamps and resolution metadata cannot be supplied in ordinary edits. Use the dedicated assignment and status endpoints.
+
+### Filters and pagination
+
+```http
+GET /api/incidents?severity=P1&status=Open&page=1&limit=10
+```
+
+| Parameter | Accepted values |
+| --- | --- |
+| search | Literal case-insensitive substring of incidentId or title, up to 150 characters |
+| severity | P1, P2, P3 or P4 |
+| status | Open, Investigating, Identified, Monitoring or Resolved |
+| environment | Production, Staging or Development |
+| service, assignedTo, reportedBy | One 24-digit hexadecimal MongoDB ID per filter |
+| page | 1–1000000, default 1 |
+| limit | 1–100, default 10 |
+| sortBy | createdAt (default), updatedAt, severity, status, title, incidentId or resolvedAt |
+| order | desc (default) or asc, with _id as the tie-breaker |
+
+Filters combine with AND. Unknown keys, arrays, invalid values and nested query operators return 400. An empty result looks like this.
+
+```json
+{
+  "success": true,
+  "data": [],
+  "pagination": { "page": 1, "limit": 10, "total": 0, "totalPages": 0 }
+}
+```
+
+### Try the workflow
+
+Use a disposable local development database for this walkthrough. Register, [promote the test account](../README.md#promote-an-administrator) and refresh the dashboard. The following JavaScript runs in the browser console on the local IncidentFlow frontend with the default API port. The browser sends its own cookie and Origin. Use a fresh service name on subsequent runs or reuse an existing service from GET /services.
+
+```js
+async function call(path, method = 'GET', body) {
+  const response = await fetch('http://localhost:5000/api' + path, {
+    method,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result.data;
+}
+
+const service = await call('/services', 'POST', { name: 'Checkout Gateway' });
+const incident = await call('/incidents', 'POST', {
+  title: 'Checkout timeout',
+  description: 'Checkout requests time out after 30 seconds.',
+  severity: 'P1',
+  environment: 'Staging',
+  service: service._id,
+});
+const path = '/incidents/' + incident._id;
+await call(path + '/assign', 'PATCH', { assignedTo: incident.reportedBy._id });
+await call(path + '/status', 'PATCH', { status: 'Investigating' });
+await call(path + '/comments', 'POST', { comment: 'Checking connection pool metrics.' });
+await call(path + '/status', 'PATCH', { status: 'Identified' });
+await call(path + '/status', 'PATCH', { status: 'Monitoring' });
+await call(path + '/status', 'PATCH', {
+  status: 'Resolved',
+  rootCause: 'Connection pool exhausted',
+  resolution: 'Restored the previous pool limit',
+  preventiveAction: 'Alert on pool saturation',
+});
+await call(path + '/status', 'PATCH', { status: 'Investigating', reason: 'Timeouts returned' });
+console.table(await call(path + '/activity'));
+```
+
+Resolution requires nonempty rootCause and resolution. preventiveAction is optional. Each is limited to 5000 characters. Only admins can reopen a resolved incident, with a reason of 1–2000 characters. To test soft deletion on this sample, run `await call(path, 'DELETE')` and verify subsequent detail reads return 404.
+
+### Errors
+
+Errors use a JSON error string. Invalid fields, bad references and illegal transitions return 400. Missing authentication returns 401. Forbidden actions return 403. Missing, hidden and deleted records return 404. Duplicate names, stale versions and competing claims return 409. Readiness failures return 503. Unexpected server failures return 500 without internal details.

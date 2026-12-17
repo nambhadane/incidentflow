@@ -1,4 +1,4 @@
-﻿# Phase 3 verification
+﻿# Phase 4 verification
 
 ## Reproduce automated checks
 
@@ -18,16 +18,23 @@ Vitest disables environment file loading. Database suites create temporary Mongo
 | Suite | Passed | Scope |
 | --- | ---: | --- |
 | env.test.js | 10 | Parsing, defaults, invalid or missing settings, weak secrets and bcrypt cost |
-| health.test.js | 4 | Liveness, 404, readiness and logout during a database outage |
+| health.test.js | 5 | Liveness, 404, readiness, logout and workspace responses during a database outage |
 | database.test.js | 2 | Connection, ping, document creation, reading, updating and deletion |
 | auth.test.js | 29 | Registration, concurrent duplicates, normalization, strict fields, hashing, Unicode limits, login, cookies, JWT rejection, sessions, CLI promotion, role enforcement, origin checks and throttling |
-| **Total** | **45** | **4 files passed** |
+| workspace.test.js | 43 | Service administration, seed idempotence, permissions, user projections, incident lifecycle, concurrent writes, comments, filters, pagination and deletion |
+| **Total** | **89** | **5 files passed** |
 
 Vite built the production client. Client and server Oxlint checks passed. The Phase 2 startup check also verified retry after initial connection failure and HTTP and database shutdown.
 
+## Phase 4 database and API checks
+
+The workspace suite registers four users through the real auth routes. It changes roles and account state only in its dedicated disposable database. It creates ten incidents in parallel and verifies distinct sequential numbers. Two claimants compete for one incident and two edits target one version. Each race has one success and one conflict, with no extra activity. Concurrent comments both persist.
+
+The suite checks the prior resolution snapshot after reopening, verifies deletion via a direct database read and confirms that deleted records disappear from API reads, counts and comment writes. The seed command runs twice in isolation without overwriting an inactive service. Calls without confirmation fail.
+
 ## Edge browser checks
 
-A separate headless Edge run exercised npm run dev with an isolated MongoDB instance and ephemeral test settings. These checks are separate from the 45 Vitest cases.
+A separate headless Edge run exercised npm run dev with an isolated MongoDB instance and ephemeral test settings. These checks are separate from the 89 Vitest cases.
 
 1. Visited /dashboard while signed out and observed the login redirect. Captured [login](screenshots/login.png) and [registration](screenshots/register.png) at 1440 × 900.
 2. Switched to 375 × 812, checked [mobile registration](screenshots/mobile-register.png), toggled password visibility and confirmed mismatched passwords were rejected. Registered a member and checked for horizontal overflow on registration and dashboard.
@@ -36,3 +43,5 @@ A separate headless Edge run exercised npm run dev with an isolated MongoDB inst
 5. Blocked API requests and observed the session retry page with unknown database status. Unblocked requests and recovered the session using Retry session. Stopped the disposable database and verified that the API remained connected while MongoDB showed unavailable.
 
 Atlas access, a deployed HTTPS environment and interactive testing by the candidate remain unverified.
+
+The Phase 4 Edge regression run repeated the existing authentication and outage checks without changing the frontend. It promoted the temporary account via the CLI and used credentialed browser fetch requests to create a service, report and assign an incident, add a note, advance through resolution, reopen, inspect history and soft delete. The final list excluded the deleted incident. These browser requests exercise the API directly from the existing dashboard.

@@ -27,3 +27,10 @@ it('reports database unavailability for auth but still clears sessions', async (
   await request(app).get('/api/auth/me').expect(503);
   await request(app).post('/api/auth/logout').set('Origin', 'http://localhost:5173').expect(200);
 });
+
+it('returns 503 on database-dependent workspace routes during an outage', async () => {
+  for (const route of ['services', 'incidents', 'users']) {
+    await request(app).get('/api/' + route).expect(503, { error: 'Database unavailable.' });
+  }
+  await request(app).get('/api/health').expect(200);
+});

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules
+
+# Environment variables
+.env*
+
+# Build output
+dist
+build
+
+# Logs
+logs
+
+# Vite/.next/ etc.
+.vite
+.next
+
+# IDE
+.vscode
+.idea
+
+# Runtime storage
+*.swp
+*.swo
+*~
+
+!.env.example
+*.log
+coverage/
+/.local-drafts/

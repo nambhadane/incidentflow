@@ -1,0 +1,13 @@
+{
+  "name": "incidentflow",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build",
+    "lint": "npm --prefix client run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

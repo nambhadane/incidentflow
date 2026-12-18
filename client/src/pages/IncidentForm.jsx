@@ -7,7 +7,7 @@ import { canEdit, levels, environments } from '../utils/incident.js';
 import IncidentDialog from '../components/incidents/IncidentDialog.jsx';
 import { Heading, Controls, Feedback, ResourceState, Empty } from '../components/common/UI.jsx';
 
-function Editor({ item, options, users, user, refresh }) {
+function Editor({ item, options, users, user, refresh, refreshing }) {
   const [assigning, setAssigning] = useState(false);
   const choices = users.filter(person => user.role === 'admin' || person._id === user.id);
   const navigate = useNavigate();
@@ -25,7 +25,11 @@ function Editor({ item, options, users, user, refresh }) {
     if (!fields.service) invalid.service = 'Choose the affected service.';
     if (!fields.assignedTo) delete fields.assignedTo;
     setErrors(invalid);
-    if (Object.keys(invalid).length) return;
+    const first = Object.keys(invalid)[0];
+    if (first) {
+      event.currentTarget.elements.namedItem(first).focus();
+      return;
+    }
     if (item && Object.keys(fields).every(key => fields[key] === (key === 'service' ? item.service?._id : item[key]))) {
       navigate(back);
       return;
@@ -35,11 +39,11 @@ function Editor({ item, options, users, user, refresh }) {
   }
   return <><form className="panel max-w-3xl space-y-5 p-5 sm:p-7" onSubmit={submit} noValidate>
     <label className="label">Incident title *
-      <input name="title" className="control" required minLength={5} maxLength={150} defaultValue={item?.title} placeholder="Summarize the issue in 5–150 characters" />
+      <input aria-invalid={Boolean(errors.title)} name="title" className="control" required minLength={5} maxLength={150} defaultValue={item?.title} placeholder="Summarize the issue in 5–150 characters" />
       {errors.title && <span role="alert">{errors.title}</span>}
     </label>
     <label className="label">Description *
-      <textarea name="description" rows={5} className="control" required minLength={10} maxLength={5000}
+      <textarea aria-invalid={Boolean(errors.description)} name="description" rows={5} className="control" required minLength={10} maxLength={5000}
         defaultValue={item?.description} placeholder="What happened, who is affected and when did it start? (10–5,000 characters)" />
       {errors.description && <span role="alert">{errors.description}</span>}
     </label>
@@ -55,7 +59,7 @@ function Editor({ item, options, users, user, refresh }) {
         </select>
       </label>
       <label className="label">Affected service *
-        <select className="control" name="service" required defaultValue={item?.service?._id ?? ''}>
+        <select aria-invalid={Boolean(errors.service)} className="control" name="service" required defaultValue={item?.service?._id ?? ''}>
           <option value="">Select a service</option>
           {options.map(service => <option key={service._id} value={service._id}>{service.name}{!service.isActive && ' (inactive)'}</option>)}
         </select>
@@ -69,10 +73,10 @@ function Editor({ item, options, users, user, refresh }) {
         </select>
       </label> : <div><p className="font-semibold">Assignee</p><p className="mt-3 wrap-anywhere">{item.assignedTo?.name || 'Unassigned'}</p>
         {(user.role === 'admin' || !item.assignedTo) && choices.some(person => person._id !== item.assignedTo?._id) &&
-          <button className="text-link mt-1" type="button" disabled={action.busy} onClick={() => setAssigning(true)}>Change assignment</button>}</div>}
+          <button className="text-link mt-1" type="button" disabled={action.busy || refreshing} onClick={() => setAssigning(true)}>Change assignment</button>}</div>}
     </div>
     <Feedback error={action.error} />
-    <Controls cancel={() => navigate(back)} busy={action.busy} label={item ? 'Save changes' : 'Create incident'} />
+    <Controls cancel={() => navigate(back)} busy={action.busy || refreshing} label={item ? 'Save changes' : 'Create incident'} />
   </form>
     {assigning && <IncidentDialog mode="Assign developer" item={item} users={choices}
       close={() => setAssigning(false)} refresh={() => { setAssigning(false); refresh(); }} />}
@@ -93,7 +97,7 @@ export default function IncidentForm() {
   if (item?.service && !options.some(service => service._id === item.service._id)) options.push(item.service);
   return <>
     <Heading title={item ? 'Edit ' + item.incidentId : 'New incident'} subtitle="Describe the impact and identify the affected service. Fields marked * are required." />
-    {options.length ? <Editor key={id || 'create'} item={item} user={user} options={options} users={users.data} refresh={incident.reload} /> :
+    {options.length ? <Editor key={id || 'create'} item={item} user={user} options={options} users={users.data} refresh={incident.reload} refreshing={incident.refreshing} /> :
       <div className="panel"><Empty title="An active service is required">
         {user.role === 'admin' ? <Link className="text-link" to="/services">Go to Services to create or activate a service</Link> :
           'Ask an administrator to create or activate a service before reporting an incident.'}

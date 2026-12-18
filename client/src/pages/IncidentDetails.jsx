@@ -12,8 +12,7 @@ import Timeline from '../components/incidents/Timeline.jsx';
 
 const actions = ['Start investigation', 'Mark as identified', 'Move to monitoring', 'Resolve incident', 'Reopen incident'];
 
-function Workflow({ item, user, refresh, open }) {
-  const action = useAction();
+function Workflow({ item, user, refresh, open, action, pending }) {
   const stage = stages.indexOf(item.status);
   const allowed = user.role === 'admin' || (stage !== 4 && item.assignedTo?._id === user.id);
   function advance() {
@@ -23,7 +22,7 @@ function Workflow({ item, user, refresh, open }) {
   return <section className="panel space-y-5 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="panel-title">Incident lifecycle</h2>
-      {allowed && <button className="btn accent" onClick={advance} disabled={action.busy}>{actions[stage]} <ArrowRight size={15} /></button>}
+      {allowed && <button className="btn accent" onClick={advance} disabled={pending}>{actions[stage]} <ArrowRight size={15} /></button>}
     </div>
     <ol className="flex flex-col gap-2 md:flex-row md:items-center">
       {stages.map((name, index) => <li key={name} aria-current={index === stage ? 'step' : undefined}
@@ -34,7 +33,6 @@ function Workflow({ item, user, refresh, open }) {
         {index < 4 && <span className={'hidden h-0.5 flex-1 md:block ' + (index < stage ? 'bg-emerald-300' : 'bg-slate-200')} />}
       </li>)}
     </ol>
-    <Feedback error={action.error} />
   </section>;
 }
 
@@ -57,7 +55,9 @@ export default function IncidentDetails() {
   const activity = useResource('/incidents/' + id + '/activity');
   const users = useResource('/users');
   const services = useResource('/services');
-  const claim = useAction();
+  // Comments change the same version as edits, assignments and transitions.
+  const action = useAction();
+  const pending = action.busy || record.refreshing || activity.refreshing;
   const resources = [record, activity, users, services];
   if (resources.some(r => !r.data)) return <>
     <Link className="text-link" to="/incidents"><ArrowLeft size={16} />Back to incidents</Link>
@@ -81,20 +81,20 @@ export default function IncidentDetails() {
         <h1 className="text-2xl font-bold tracking-tight wrap-anywhere sm:text-3xl">{item.title}</h1>
       </div>
       <div className="flex gap-2">
-        {canEdit(item, user) && <Link className="btn" to={'/incidents/' + id + '/edit'}><Pencil size={15} />Edit</Link>}
-        {admin && <button className="btn text-red-700" onClick={() => setMode('Delete incident')}><Trash2 size={15} />Delete</button>}
+        {canEdit(item, user) && !pending && <Link className="btn" to={'/incidents/' + id + '/edit'}><Pencil size={15} />Edit</Link>}
+        {admin && <button className="btn text-red-700" disabled={pending} onClick={() => setMode('Delete incident')}><Trash2 size={15} />Delete</button>}
       </div>
     </div>
-    <Workflow item={item} user={user} refresh={refresh} open={setMode} />
+    <Feedback error={action.error} />
+    <Workflow item={item} user={user} refresh={refresh} open={setMode} action={action} pending={pending} />
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
       <aside className="panel space-y-5 p-6 lg:col-start-2 lg:row-start-1">
         <h2 className="panel-title">Details</h2>
         <Details item={item} />
         {admin && users.data.some(person => person._id !== item.assignedTo?._id) ?
-          <button className="btn w-full" onClick={() => setMode('Assign developer')}><UserPlus size={16} />{item.assignedTo ? 'Reassign' : 'Assign developer'}</button> :
-          !item.assignedTo && <button className="btn w-full" disabled={claim.busy}
-            onClick={() => claim.run(() => incidents.assign(item, user.id), 'Incident claimed', refresh)}>Claim incident</button>}
-        <Feedback error={claim.error} />
+          <button className="btn w-full" disabled={pending} onClick={() => setMode('Assign developer')}><UserPlus size={16} />{item.assignedTo ? 'Reassign' : 'Assign developer'}</button> :
+          !item.assignedTo && <button className="btn w-full" disabled={pending}
+            onClick={() => action.run(() => incidents.assign(item, user.id), 'Incident claimed', refresh)}>Claim incident</button>}
       </aside>
       <div className="min-w-0 space-y-5">
         <section className="panel space-y-3 p-6"><h2 className="panel-title">Description</h2>
@@ -106,7 +106,7 @@ export default function IncidentDetails() {
           {Object.entries({ 'Root cause': item.rootCause, 'Resolution notes': item.resolution, 'Preventive action': item.preventiveAction })
             .map(([label, value]) => value && <div key={label}><h3 className="font-semibold">{label}</h3><p className="whitespace-pre-wrap">{value}</p></div>)}
         </section>}
-        <Timeline item={item} events={activity.data} users={users.data} services={services.data} refresh={refresh} />
+        <Timeline action={action} pending={pending} item={item} events={activity.data} users={users.data} services={services.data} refresh={refresh} />
       </div>
     </div>
     {mode && <IncidentDialog mode={mode} item={item} users={users.data} close={() => setMode('')} refresh={refresh} />}

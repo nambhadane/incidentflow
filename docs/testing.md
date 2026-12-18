@@ -1,4 +1,4 @@
-﻿# Phase 5 verification
+﻿# Phase 6 verification
 
 ## Reproduce automated checks
 
@@ -22,9 +22,30 @@ Vitest disables environment file loading. Database suites create temporary Mongo
 | database.test.js | 2 | Connection, ping, document creation, reading, updating and deletion |
 | auth.test.js | 29 | Registration, concurrent duplicates, normalization, strict fields, hashing, Unicode limits, login, cookies, JWT rejection, sessions, CLI promotion, role enforcement, origin checks and throttling |
 | workspace.test.js | 47 | Service administration, seed idempotence, permissions, user projections, incident lifecycle, concurrent writes, comments, filters, pagination, deletion and dashboard aggregation |
-| **Total** | **93** | **5 files passed** |
+| demo.test.js | 3 | Seed restrictions, preservation of unrelated data and passwords, repeat runs, timeline ordering, resolution durations, aggregate and daily counts, recent records and next incident number |
+| **Total** | **96** | **6 files passed** |
 
 Vite built the production client. Client and server Oxlint checks passed. The Phase 2 startup check also verified retry after initial connection failure and HTTP and database shutdown.
+
+## Phase 6 results
+
+Codex ran the suite above, the production build and both lint checks successfully. At the root, client and server, npm ls --depth=0 and npm ci --dry-run --offline --no-audit succeeded. Each npm audit reported zero known vulnerabilities. This checked lockfile consistency and installed dependencies. A clean installation on another machine remains unverified.
+
+The following were separate Playwright runs in headless Microsoft Edge, using npm run dev and disposable loopback databases. The browser harness ran during QA and is outside the Vitest suite.
+
+| Area | Observed result |
+| --- | --- |
+| Accounts | Registration, CLI promotion, refresh, duplicate rejection, invalid credentials, login, logout and signed-out redirects passed. Reload sent one session, one summary and one recent list request. |
+| Services and roles | Admin creation, editing, deactivation and reactivation worked. A member could claim work without seeing administrative controls. API tests cover unauthorized requests and historical links. |
+| Incident lifecycle | Validated creation, failure recovery with retained input, one request on double submission, edits, search, filters, claiming, comment retry, resolution with required fields, duration, reopening, reassigning, deletion confirmation and exclusion. API tests cover illegal transitions. |
+| Dashboard | Checked empty and populated views, filtered links and changes after writes. Compared persisted data with API metrics in Vitest. The [desktop overview](screenshots/03-dashboard.png) shows 10 active and 20 resolved. After resolving INC-0030, [analytics](screenshots/09-analytics.png) shows 9 active and 21 resolved. |
+| Navigation | Pagination, sorting, recovery from page 900, mobile drawer, keyboard focus, Escape and dialog focus return passed. Blocked requests and database shutdown exercised recovery and availability messages. |
+| Layout | Checked login, registration and ten workspace or fallback routes at 375, 768, 1366 and 1440 pixels. No horizontal page overflow detected. Checked chart sizes, desktop table cells, field labels and dialogs. No unexpected browser console or page errors recorded. |
+| Demo | Launched the temporary database entry point on port 27019 and ran npm run seed:demo successfully. Captured ten numbered screenshots using a separate disposable instance at 1440 × 1120 and a 375 × 812 mobile viewport with full-page capture. |
+
+Two failures were corrected. Some generated records initially fell outside the UTC trend window. The corrected data includes all 30 creations in the 30-day summary. Posting a comment and immediately advancing status exposed a stale version conflict (409). The detail controls now wait for refreshed data. Repeating the comment, status changes and resolution passed.
+
+Checks did not cover live Atlas, deployed HTTPS, other browser engines, physical devices, screen readers or exhaustive visual overlap detection. The candidate still needs to review the implementation and verify it independently.
 
 ## Phase 4 database and API checks
 

@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { Database, RefreshCw, Server } from 'lucide-react';
-import { api } from '../services/api.js';
+import { api, startRead } from '../services/api.js';
 
 const indicators = {
   checking: ['Checking', 'bg-slate-100 text-slate-600'],
@@ -59,7 +59,7 @@ export default function ConnectionStatus() {
       }
     }
 
-    checkConnections();
+    startRead(signal, checkConnections);
     return () => controller.abort();
   }, [result]);
 

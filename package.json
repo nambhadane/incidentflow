@@ -5,7 +5,9 @@
     "dev": "concurrently -k -n api,web \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "test": "npm --prefix server test",
     "build": "npm --prefix client run build",
-    "lint": "npm --prefix client run lint"
+    "lint": "npm --prefix client run lint",
+    "seed:demo": "npm --prefix server run seed:demo",
+    "demo:db": "npm --prefix server run demo:db"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"

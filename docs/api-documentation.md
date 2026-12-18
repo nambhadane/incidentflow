@@ -187,3 +187,9 @@ Resolution requires nonempty rootCause and resolution. preventiveAction is optio
 ### Errors
 
 Errors use a JSON error string. Invalid fields, bad references and illegal transitions return 400. Missing authentication returns 401. Forbidden actions return 403. Missing, hidden and deleted records return 404. Duplicate names, stale versions and competing claims return 409. Readiness failures return 503. Unexpected server failures return 500 without internal details.
+
+## Demo and conflict handling
+
+[Local demo setup](../README.md#run-a-fictional-demo) uses CLI commands. There is no HTTP seed or password reset route. The demo uses the usual authenticated endpoints. A fresh seed has 30 incidents, 10 active, 2 active critical and 20 resolved. Resolving INC-0030 in the screenshot walkthrough changes the split to 9 active and 21 resolved.
+
+After a comment or change, retrieve the updated incident before sending the next versioned change. On HTTP 409, reload the record, review other changes and reapply only the intended edits.

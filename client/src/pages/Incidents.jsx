@@ -16,8 +16,10 @@ export default function Incidents({ mine = false }) {
   if (mine) query.set('assignedTo', user.id);
   const rows = useResource('/incidents?' + query);
   const services = useResource('/services');
-  const people = useResource('/users');
+  const people = useResource(mine ? null : '/users');
   const page = rows.pagination;
+  const beyondLastPage = page && page.page > Math.max(1, page.totalPages);
+  const hasFilters = ['search', 'severity', 'status', 'environment', 'service', 'assignedTo', 'reportedBy'].some(key => params.has(key));
 
   useEffect(() => {
     search.current.value = params.get('search') || '';
@@ -79,10 +81,11 @@ export default function Incidents({ mine = false }) {
       </div>
       {[services, people].some(r => r.error) && <ResourceState resources={[services, people]} />}
       {!rows.data ? <ResourceState resources={[rows]} /> : rows.data.length ? <IncidentTable rows={rows.data} /> :
-        <Empty title={params.size ? 'No matching incidents' : mine ? 'No incidents assigned to you' : 'No incidents yet'}>
-          {params.size ? 'Try a different search or reset the filters.' : 'New reports will appear here.'}
+        <Empty title={beyondLastPage ? 'Page no longer available' : hasFilters ? 'No matching incidents' : mine ? 'No incidents assigned to you' : 'No incidents yet'}>
+          {beyondLastPage ? <button className="text-link" onClick={() => change('page', 1)}>Return to the first page</button> :
+            hasFilters ? 'Try a different search or reset the filters.' : 'New reports will appear here.'}
         </Empty>}
-      {page && <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-xs text-slate-600">
+      {page && !beyondLastPage && <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 text-xs text-slate-600">
         <span>{page.total} {page.total === 1 ? 'result' : 'results'}</span>
         <div className="flex flex-wrap items-center gap-2">
           <select className="control w-auto! text-xs!" aria-label="Page size" value={page.limit} onChange={event => change('limit', event.target.value)}>

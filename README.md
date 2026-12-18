@@ -4,17 +4,17 @@
 
 During an outage, ownership, investigation notes and fixes often get scattered across conversations. IncidentFlow aims to give developers and DevOps teams one incident record from first alert to resolution.
 
-## Phase 5 · Incident management workspace
+## Incident management workspace
 
 The Express API supports service administration, incident reporting, assignment, investigation comments, resolution and reopening. All active accounts share one team workspace. Members can see every live incident. There is no organization or tenant separation.
 
 Use the dashboard to see active and critical incidents, then open a filtered list directly from any metric. Search by incident number or title, claim work, record investigation notes and review resolution history. Analytics shows 7-day and 30-day trends, severity, status and mean time to resolution. [Development checklist](docs/checklist.md) · [API walkthrough](docs/api-documentation.md#try-the-workflow)
 
-![Incident overview](docs/screenshots/dashboard.png)
+![Incident overview](docs/screenshots/03-dashboard.png)
 
 Screenshots show fictional accounts and incidents stored in an isolated local MongoDB database. The application starts without demo data.
 
-[Login](docs/screenshots/login.png) · [Register](docs/screenshots/register.png) · [Mobile dashboard](docs/screenshots/mobile-dashboard.png) · [Incident list](docs/screenshots/incidents.png) · [New incident](docs/screenshots/create-incident.png) · [Investigation](docs/screenshots/incident-details.png) · [Services](docs/screenshots/services.png) · [Analytics](docs/screenshots/analytics.png)
+[Login](docs/screenshots/01-login.png) · [Register](docs/screenshots/02-register.png) · [Mobile dashboard](docs/screenshots/10-mobile-dashboard.png) · [Incident list](docs/screenshots/04-incidents.png) · [New incident](docs/screenshots/05-create-incident.png) · [Investigation](docs/screenshots/06-incident-details.png) · [Activity timeline](docs/screenshots/07-activity-timeline.png) · [Services](docs/screenshots/08-services.png) · [Analytics](docs/screenshots/09-analytics.png)
 
 ## Run locally
 
@@ -40,6 +40,34 @@ npm run dev
 ```
 
 Open [IncidentFlow](http://localhost:5173). Register a new user and refresh the dashboard to confirm session restoration. Sign out and revisit /dashboard to see the login redirect. The [health](http://localhost:5000/api/health) and [readiness](http://localhost:5000/api/ready) endpoints are also available directly with the example ports. Restart after configuration changes. Use Ctrl+C to stop both services. If PowerShell blocks npm.ps1, use npm.cmd.
+
+## Run a fictional demo
+
+After the three npm installs above, open two fresh PowerShell terminals at the repository root. You can skip the .env setup for this demo. Stop any other IncidentFlow server first. In terminal 1 run the following command and wait for the ready message. The first run may download a MongoDB binary.
+
+```powershell
+npm run demo:db
+```
+
+In terminal 2 use two distinct, temporary passwords of 8 or more characters each, up to 72 UTF-8 bytes. The prompts hide your input. These settings apply to this shell and take precedence over server/.env.
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:PORT = '5000'
+$env:CLIENT_URL = 'http://localhost:5173'
+$env:VITE_API_URL = 'http://localhost:5000/api'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27019/incidentflow_demo'
+$env:JWT_SECRET = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:DEMO_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Demo admin password' -AsSecureString)).Password
+$env:DEMO_MEMBER_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Demo member password' -AsSecureString)).Password
+npm run seed:demo
+$env:DEMO_ADMIN_PASSWORD = $null
+$env:DEMO_MEMBER_PASSWORD = $null
+```
+
+After the seed succeeds, run `npm run dev` in terminal 2. Open [the login page](http://localhost:5173/login). Use alex@example.org with the admin password. The three fictional members maya@example.org, sam@example.org and priya@example.org share the temporary member password. Try opening INC-0030, adding a comment and advancing it to resolution. Compare the dashboard before and after.
+
+The seed creates four users, six services and 30 incidents over 30 UTC dates. A repeat run preserves edits and passwords. The command refuses production, remote hosts, other database names and populated databases without a completed seed marker. If interrupted partway, start a fresh disposable instance. Keep this unauthenticated local database on a trusted machine and use only fictional information. Stop terminal 2 and then terminal 1 with Ctrl+C and close both shells. Stopping the temporary database discards its contents.
 
 ## Promote an administrator
 
@@ -87,4 +115,4 @@ Tests require no Atlas account or .env file. The first run downloads and caches 
 
 ## AI development experience
 
-Codex assisted with development, troubleshooting and verification across Phases 1–5. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.
+Codex assisted with development, troubleshooting and verification across Phases 1–6. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.

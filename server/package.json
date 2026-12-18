@@ -8,7 +8,9 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "promote-admin": "node scripts/promote-admin.js",
-    "seed-services": "node scripts/seed-services.js"
+    "seed-services": "node scripts/seed-services.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "demo:db": "node scripts/demo-db.js"
   },
   "keywords": [],
   "author": "",

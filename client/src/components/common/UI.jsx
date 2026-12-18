@@ -39,15 +39,25 @@ export function ResourceState({ resources }) {
     <CircleAlert size={20} className="text-red-600" />{failed.error}
     <button className="btn" onClick={failed.reload}>Retry</button>
   </div>;
-  return <div className="flex justify-center gap-2 py-14 text-slate-600" role="status"><LoadingSpinner /> Loading…</div>;
+  return <div className="panel space-y-4 p-6" role="status" aria-busy="true">
+    <span className="sr-only">Loading…</span>
+    <div className="h-4 w-1/3 rounded bg-slate-200" />
+    <div className="h-3 w-full rounded bg-slate-100" />
+    <div className="h-3 w-2/3 rounded bg-slate-100" />
+  </div>;
 }
 
 export function Modal({ title, close, busy, children }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
+    const trigger = document.activeElement;
     dialog.showModal();
-    return () => dialog.close();
+    dialog.querySelector('input, select, textarea')?.focus();
+    return () => {
+      dialog.close();
+      if (trigger?.isConnected) trigger.focus();
+    };
   }, []);
   return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={event => {
     event.preventDefault();

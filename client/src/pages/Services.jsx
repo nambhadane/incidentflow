@@ -14,6 +14,7 @@ function ServiceDialog({ mode, item, close, users, refresh }) {
   const title = toggle ? (deactivate ? 'Deactivate service' : 'Activate service') : item ? 'Edit service' : 'Create service';
   function submit(event) {
     event.preventDefault();
+    setInvalid('');
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     if (toggle) fields.isActive = !item.isActive;
     else {
@@ -81,8 +82,8 @@ export default function Services() {
           <Link className="text-link" to={'/incidents?status=Active&service=' + item._id}>{item.activeIncidents} active {item.activeIncidents === 1 ? 'incident' : 'incidents'}</Link>
         </div>
         {admin && <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-4">
-          <button className="btn" onClick={() => setDialog({ mode: 'edit', item })}><Pencil size={15} />Edit</button>
-          <button className="btn" onClick={() => setDialog({ mode: 'toggle', item })}>{item.isActive ? 'Deactivate' : 'Activate'}</button>
+          <button className="btn" disabled={records.refreshing} onClick={() => setDialog({ mode: 'edit', item })}><Pencil size={15} />Edit</button>
+          <button className="btn" disabled={records.refreshing} onClick={() => setDialog({ mode: 'toggle', item })}>{item.isActive ? 'Deactivate' : 'Activate'}</button>
         </div>}
       </section>)}
     </div>

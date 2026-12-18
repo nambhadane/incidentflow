@@ -62,7 +62,8 @@ function AppRoutes() {
         <main className="mx-auto max-w-lg px-6 py-24 text-center">
           <p className="font-bold text-indigo-600">404</p>
           <h1 className="my-5 text-3xl font-bold">We couldn’t find that page</h1>
-          <Link className="font-semibold text-indigo-700 underline" to="/">Return to IncidentFlow</Link>
+          <p className="mb-6 text-slate-600">Check the address or return to your workspace.</p>
+          <Link className="btn accent" to="/">Return to IncidentFlow</Link>
         </main>
       } />
     </Routes>

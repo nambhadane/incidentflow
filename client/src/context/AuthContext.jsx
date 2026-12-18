@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
+import { startRead } from '../services/api.js';
 import { AuthContext } from '../hooks/useAuth.js';
 import { authService } from '../services/authService.js';
 
@@ -24,9 +25,11 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    restoreSession(controller.signal);
+    startRead(controller.signal, () => restoreSession(controller.signal));
     return () => controller.abort();
   }, [restoreSession]);
+
+  const expireSession = useCallback(() => setUser(null), []);
 
   function refreshUser() {
     setLoading(true);
@@ -50,7 +53,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user, isAuthenticated: Boolean(user), loading, unavailable,
-      login, register, logout, refreshUser,
+      login, register, logout, refreshUser, expireSession,
     }}>
       {children}
     </AuthContext.Provider>

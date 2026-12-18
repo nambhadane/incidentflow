@@ -28,3 +28,14 @@ logs
 *.log
 coverage/
 /.local-drafts/
+
+# Local databases and runtime state
+.mongodb/
+.mongodb-data/
+mongo-data/
+data/db/
+*.wt
+WiredTiger*
+mongod.lock
+*.sqlite*
+*.db

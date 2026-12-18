@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { api } from '../services/api.js';
+import { api, startRead } from '../services/api.js';
 import { failure } from '../services/workspace.js';
 
 export function useResource(path) {
@@ -10,18 +10,23 @@ export function useResource(path) {
     if (!path) return;
     const controller = new AbortController();
     const { signal } = controller;
-    api.get(path, { signal })
+    startRead(signal, () => api.get(path, { signal })
       .then(({ data }) => {
-        if (!signal.aborted) setResult({ path, ...data });
+        if (!signal.aborted) setResult({ path, revision, ...data });
       })
       .catch(error => {
-        if (!signal.aborted) setResult({ path, error: failure(error) });
-      });
+        if (!signal.aborted) setResult({ path, revision, error: failure(error) });
+      }));
     return () => controller.abort();
   }, [path, revision]);
 
   const current = result?.path === path ? result : null;
-  return { ...current, loading: Boolean(path && !current), reload: () => setRevision(n => n + 1) };
+  return {
+    ...current,
+    loading: Boolean(path && !current),
+    refreshing: Boolean(current && current.revision !== revision),
+    reload: () => setRevision(n => n + 1),
+  };
 }
 
 export function useAction() {

@@ -40,15 +40,20 @@ body:has(dialog[open]) { overflow: hidden; }
 .panel { @apply min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_2px_4px_#0f172a04]; }
 .panel-title { @apply text-base font-semibold tracking-tight; }
 .btn, .icon-btn {
-  @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60;
+  @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
 }
 .btn { @apply min-h-10 border border-slate-200 bg-white px-4 py-2 text-sm shadow-xs hover:bg-slate-50; }
-.icon-btn { @apply size-9 text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
+.icon-btn { @apply size-10 text-slate-600 sm:size-9 hover:bg-slate-100 hover:text-slate-900; }
 .btn.accent { @apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700; }
 .btn.danger { @apply border-red-600 bg-red-600 text-white hover:bg-red-700; }
 .nav-link { @apply flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-indigo-300; }
 .nav-link.selected { @apply bg-indigo-600 text-white; }
 .control { @apply block min-h-10 w-full min-w-0 rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 shadow-xs focus:border-indigo-600 focus:outline-none focus:ring-3 focus:ring-indigo-100 disabled:bg-slate-50; }
+.control[aria-invalid="true"] { @apply border-red-600; }
+@media (max-width: 640px) {
+  .control, .field { font-size: 1rem; }
+  .control, .btn { min-height: 44px; }
+}
 .label { @apply grid min-w-0 gap-2 text-sm font-semibold text-slate-800; }
 .label > span[role="alert"] { @apply text-xs font-medium text-red-700; }
 .text-link { @apply inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline; }

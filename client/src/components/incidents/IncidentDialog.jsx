@@ -22,7 +22,11 @@ export default function IncidentDialog({ mode, item, users, close, refresh }) {
     }
     if (!fields.preventiveAction) delete fields.preventiveAction;
     setInvalid(issues);
-    if (Object.keys(issues).length) return;
+    const first = Object.keys(issues)[0];
+    if (first) {
+      event.currentTarget.elements.namedItem(first).focus();
+      return;
+    }
     if (removing) return action.run(() => incidents.remove(item), 'Incident deleted', () => navigate('/incidents', { replace: true }));
     if (resolving || reopening) {
       fields.status = resolving ? 'Resolved' : 'Investigating';
@@ -33,7 +37,7 @@ export default function IncidentDialog({ mode, item, users, close, refresh }) {
 
   function notes(name, label) {
     return <label className="label">{label}
-      <textarea className="control" name={name} rows={3} required={name !== 'preventiveAction'} maxLength={name === 'reason' ? 2000 : 5000} />
+      <textarea className="control" aria-invalid={Boolean(invalid[name])} name={name} rows={3} required={name !== 'preventiveAction'} maxLength={name === 'reason' ? 2000 : 5000} />
       {invalid[name] && <span role="alert">{invalid[name]}</span>}
     </label>;
   }

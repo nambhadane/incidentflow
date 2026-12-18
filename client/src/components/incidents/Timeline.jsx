@@ -1,9 +1,7 @@
 ﻿import { useState } from 'react';
 import { CirclePlus, Pencil, TriangleAlert, ArrowRightLeft, UserRound, MessageSquare, CircleCheck, RotateCcw, Send } from 'lucide-react';
-import { useAction } from '../../hooks/useWorkspace.js';
 import { incidents } from '../../services/workspace.js';
 import { dateTime, duration } from '../../utils/incident.js';
-import { Feedback } from '../common/UI.jsx';
 
 const icons = {
   created: CirclePlus, updated: Pencil, severity_changed: TriangleAlert, status_changed: ArrowRightLeft,
@@ -30,9 +28,8 @@ function Changes({ event, names }) {
     </div>)}</dl>;
 }
 
-export default function Timeline({ item, events, users, services, refresh }) {
+export default function Timeline({ item, events, users, services, refresh, action, pending }) {
   const [text, setText] = useState('');
-  const action = useAction();
   const names = Object.fromEntries([...users, ...services].map(row => [row._id, row.name]));
 
   function submit(event) {
@@ -47,12 +44,11 @@ export default function Timeline({ item, events, users, services, refresh }) {
     <h2 className="panel-title">Activity timeline</h2>
     <form onSubmit={submit} className="space-y-3">
       <textarea className="control" aria-label="Investigation comment" placeholder="Add an investigation note…" maxLength={2000} rows={3}
-        disabled={action.busy} value={text} onChange={event => setText(event.target.value)} />
+        disabled={pending} value={text} onChange={event => setText(event.target.value)} />
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-slate-500">{text.length} / 2000</span>
-        <button className="btn accent" disabled={!text.trim() || action.busy}><Send size={15} />{action.busy ? 'Posting…' : 'Add comment'}</button>
+        <button className="btn accent" disabled={!text.trim() || pending}><Send size={15} />{pending && text ? 'Posting…' : 'Add comment'}</button>
       </div>
-      <Feedback error={action.error} />
     </form>
     <ol>{events.map(event => {
       const Icon = icons[event.type] || MessageSquare;

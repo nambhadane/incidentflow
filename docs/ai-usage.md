@@ -10,6 +10,10 @@ In Phase 4, Codex implemented service, user directory and incident APIs. It adde
 
 In Phase 5, Codex integrated the React dashboard, services, incident workflows and analytics with the existing APIs. It added the MongoDB summary aggregation, verified deleted and reopened records against isolated databases, and exercised admin and member workflows in headless Edge. It also captured screenshots using fictional demonstration data and separated Recharts into a lazy-loaded bundle. These automated checks are distinct from the candidate's own review.
 
+## Phase 6 assistance by Codex
+
+Codex reviewed the workspace, tightened form and request handling, added the opt-in demo and its integration tests and ran the checks in [testing.md](testing.md). The initial demo check exposed a UTC date boundary error. A browser run then reproduced a stale version conflict immediately after a comment. Codex adjusted the timestamps and refresh handling and repeated the checks. Codex captured the ten numbered screenshots from Edge using fictional records. These are automated checks run by Codex. Candidate review and independent verification are pending.
+
 ## Code0 VS Code extension
 
 No verified Code0 activities have been recorded yet. During development, record 3–5 real activities using the following fields. Include only checks personally performed and omit credentials or private data.

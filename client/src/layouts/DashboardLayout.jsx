@@ -40,7 +40,7 @@ function Sidebar({ compact, close }) {
   return <div className="flex h-full flex-col overflow-y-auto bg-slate-900 px-3.5 py-5 text-white">
     <div className="mb-10 flex items-center justify-between px-1.5">
       {compact ? <img src="/pulse.svg" alt="IncidentFlow" width="38" /> : <Brand />}
-      {close && <button aria-label="Close navigation" onClick={close}><X size={20} /></button>}
+      {close && <button className="grid size-10 place-items-center rounded-lg hover:bg-slate-800" aria-label="Close navigation" onClick={close}><X size={20} /></button>}
     </div>
     <nav className="space-y-9">
       {groups.map(([title, links]) => <div key={title} className="space-y-1.5">
@@ -60,7 +60,7 @@ function Sidebar({ compact, close }) {
 }
 
 export default function DashboardLayout() {
-  const { user, refreshUser } = useAuth();
+  const { user, expireSession } = useAuth();
   const { pathname } = useLocation();
   const [today] = useState(() => new Date());
   const drawer = useRef(null);
@@ -73,12 +73,19 @@ export default function DashboardLayout() {
   }, [pathname, page]);
 
   useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeDrawer = () => drawer.current?.close();
+    desktop.addEventListener('change', closeDrawer);
+    return () => desktop.removeEventListener('change', closeDrawer);
+  }, []);
+
+  useEffect(() => {
     const interceptor = api.interceptors.response.use(undefined, error => {
-      if (error.response?.status === 401) refreshUser();
+      if (error.response?.status === 401) expireSession();
       return Promise.reject(error);
     });
     return () => api.interceptors.response.eject(interceptor);
-  }, [refreshUser]);
+  }, [expireSession]);
 
   return <div className={compact ? 'lg:pl-20' : 'lg:pl-60'}>
     <aside className={'fixed inset-y-0 left-0 z-30 hidden lg:block ' + (compact ? 'w-20' : 'w-60')}><Sidebar compact={compact} /></aside>
@@ -88,8 +95,8 @@ export default function DashboardLayout() {
     </dialog>
     <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 sm:px-7 xl:px-9">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <button aria-label="Open navigation" className="icon-btn lg:hidden!" onClick={() => drawer.current.showModal()}><Menu size={20} /></button>
-        <button aria-label="Toggle sidebar" className="icon-btn hidden! lg:inline-flex!" onClick={() => setCompact(!compact)}><PanelLeft size={18} /></button>
+        <button aria-haspopup="dialog" aria-label="Open navigation" className="icon-btn lg:hidden!" onClick={() => drawer.current.showModal()}><Menu size={20} /></button>
+        <button aria-expanded={!compact} aria-label="Toggle sidebar" className="icon-btn hidden! lg:inline-flex!" onClick={() => setCompact(!compact)}><PanelLeft size={18} /></button>
         <span className="ml-1 hidden font-normal text-slate-500 sm:inline">Workspace</span>
         <ChevronRight className="hidden text-slate-400 sm:block" size={15} />{page}
       </div>

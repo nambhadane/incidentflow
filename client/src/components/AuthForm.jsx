@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import { ArrowRight, Mail, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -25,11 +25,12 @@ export default function AuthForm({ creating = false }) {
   const { login, register } = useAuth();
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const action = creating ? 'Create account' : 'Sign In';
 
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
     fields.email = fields.email.trim();
@@ -42,6 +43,7 @@ export default function AuthForm({ creating = false }) {
       return;
     }
 
+    submitting.current = true;
     setBusy(true);
     try {
       const { name, email, password } = fields;
@@ -52,10 +54,12 @@ export default function AuthForm({ creating = false }) {
       const status = error.response?.status;
       if (status === 409) setErrors({ email: 'An account with this email already exists.' });
       else if (status === 401) setErrors({ form: 'Invalid email or password.' });
+      else if (status === 403) setErrors({ form: 'This site is not allowed to sign in. Check the configured client URL.' });
       else if (status === 429) setErrors({ form: 'Too many attempts. Try again in 15 minutes.' });
       else if (status === 400) setErrors({ form: 'Check your details and try again.' });
       else setErrors({ form: 'The service is unavailable. Please try again later.' });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

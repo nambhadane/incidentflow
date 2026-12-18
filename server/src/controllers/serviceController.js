@@ -1,4 +1,5 @@
-﻿import Service from '../models/Service.js';
+﻿import Incident from '../models/Incident.js';
+import Service from '../models/Service.js';
 import User from '../models/User.js';
 import { checkVersion, RequestError } from '../utils/http.js';
 import { parse, serviceInput, servicePatch } from '../validators/workspaceValidator.js';
@@ -16,7 +17,15 @@ export async function listUsers(req, res) {
 }
 
 export async function listServices(req, res) {
-  const data = await Service.find(visibleServices(req.user)).sort({ name: 1 }).populate(users);
+  const [services, totals] = await Promise.all([
+    Service.find(visibleServices(req.user)).sort({ name: 1 }).populate(users).lean(),
+    Incident.aggregate([
+      { $match: { deletedAt: null, status: { $ne: 'Resolved' } } },
+      { $group: { _id: '$service', count: { $sum: 1 } } },
+    ]),
+  ]);
+  const counts = new Map(totals.map(row => [String(row._id), row.count]));
+  const data = services.map(service => ({ ...service, activeIncidents: counts.get(String(service._id)) ?? 0 }));
   res.json({ success: true, data });
 }
 

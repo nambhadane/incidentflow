@@ -379,3 +379,53 @@ it('does not expose account fields in activity and list responses', async () => 
   expect(results[0].history).toBeUndefined();
   expect(JSON.stringify([events, results])).not.toMatch(/"(password|email|lastLogin|token|role)":/);
 });
+
+const metrics = async () => (await api(alice, 'get', '/dashboard/summary').expect(200)).body.data;
+
+it('protects the dashboard and returns 30 zero-filled UTC days for an empty workspace', async () => {
+  await request(app).get('/api/dashboard/summary').expect(401);
+  const summary = await metrics();
+  expect(summary).toMatchObject({ total: 0, critical: 0, active: 0, resolved: 0, mttrMs: null });
+  expect(summary.trends).toHaveLength(30);
+  expect(summary.trends.every(row => !row.created && !row.resolved)).toBe(true);
+  expect(summary.trends.at(-1).date).toBe(new Date().toISOString().slice(0, 10));
+  expect(Date.parse(summary.trends.at(-1).date) - Date.parse(summary.trends[0].date)).toBe(29 * 86400000);
+});
+
+it('aggregates beyond a page and excludes deleted incidents from counts, lists and trends', async () => {
+  const records = await Promise.all(Array.from({ length: 13 }, () => report({ severity: 'P1' })));
+  await api(admin, 'delete', path(records[0])).expect(200);
+  const item = await monitoring();
+  await status(alice, item, 'Resolved', resolution).expect(200);
+  const summary = await metrics();
+  expect(summary).toMatchObject({ total: 13, active: 12, critical: 12, resolved: 1,
+    severity: { P1: 12, P3: 1 }, status: { Open: 12, Resolved: 1 } });
+  expect(summary.trends.reduce((n, row) => n + row.created, 0)).toBe(13);
+  expect((await list({ status: 'Active' })).body.pagination.total).toBe(12);
+  expect((await api(alice, 'get', '/services')).body.data[0].activeIncidents).toBe(12);
+});
+
+it('removes reopened incidents from resolution trends and MTTR', async () => {
+  const item = await monitoring();
+  const closed = (await status(alice, item, 'Resolved', resolution)).body.data;
+  const before = await metrics();
+  expect(before.mttrMs).toBe(closed.resolutionDurationMs);
+  expect(before.trends.reduce((n, row) => n + row.resolved, 0)).toBe(1);
+  await status(admin, item, 'Investigating', { reason: 'Returned' }).expect(200);
+  const after = await metrics();
+  expect(after).toMatchObject({ active: 1, resolved: 0, mttrMs: null });
+  expect(after.trends.every(row => !row.resolved)).toBe(true);
+});
+
+it('averages valid durations only and keeps old records out of the 30-day trend', async () => {
+  for (const minutes of [10, 30, -10]) {
+    const item = await report();
+    const createdAt = new Date(Date.now() - 40 * 86400000);
+    const resolvedAt = new Date(createdAt.getTime() + minutes * 60000);
+    await Incident.collection.updateOne({ _id: new mongoose.Types.ObjectId(item._id) },
+      { $set: { createdAt, resolvedAt, status: 'Resolved' } });
+  }
+  const summary = await metrics();
+  expect(summary.mttrMs).toBe(20 * 60000);
+  expect(summary.trends.every(day => day.created === 0 && day.resolved === 0)).toBe(true);
+});

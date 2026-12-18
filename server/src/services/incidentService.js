@@ -49,6 +49,7 @@ export async function getIncident(id, populate = true) {
 
 export async function listIncidents({ search, page, limit, order, sortBy, ...filters }) {
   const match = { ...filters, deletedAt: null };
+  if (filters.status === 'Active') match.status = { $ne: 'Resolved' };
   if (search) {
     const literal = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const pattern = new RegExp(literal, 'i');

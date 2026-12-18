@@ -91,7 +91,7 @@ it('never returns a password, hash or token in JSON', async () => {
   ];
   for (const response of responses) {
     expect(Object.keys(response.body)).toEqual(['user']);
-    expect(Object.keys(response.body.user).sort()).toEqual(['email', 'id', 'lastLogin', 'name', 'role']);
+    expect(Object.keys(response.body.user).sort()).toEqual(['createdAt', 'email', 'id', 'lastLogin', 'name', 'role']);
   }
 });
 

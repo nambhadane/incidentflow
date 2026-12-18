@@ -9,7 +9,14 @@ import ConnectionStatus from './components/ConnectionStatus.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import DashboardLayout from './layouts/DashboardLayout.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Analytics from './pages/Analytics.jsx';
+import Profile from './pages/Profile.jsx';
+import Services from './pages/Services.jsx';
+import Incidents from './pages/Incidents.jsx';
+import IncidentForm from './pages/IncidentForm.jsx';
+import IncidentDetails from './pages/IncidentDetails.jsx';
 
 function AppRoutes() {
   const { isAuthenticated, loading, unavailable, refreshUser } = useAuth();
@@ -39,7 +46,17 @@ function AppRoutes() {
         </Route>
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route element={<DashboardLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/incidents" element={<Incidents />} />
+          <Route path="/my-incidents" element={<Incidents mine />} />
+          <Route path="/incidents/new" element={<IncidentForm />} />
+          <Route path="/incidents/:id" element={<IncidentDetails />} />
+          <Route path="/incidents/:id/edit" element={<IncidentForm />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
       </Route>
       <Route path="*" element={
         <main className="mx-auto max-w-lg px-6 py-24 text-center">

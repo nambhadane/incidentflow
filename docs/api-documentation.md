@@ -36,6 +36,7 @@ Example 201 response body. The browser receives the session via Set-Cookie.
     "name": "Alex Morgan",
     "email": "alex@example.org",
     "role": "member",
+    "createdAt": "2026-12-01T09:00:00.000Z",
     "lastLogin": null
   }
 }
@@ -80,8 +81,9 @@ Use the authenticated session from login or registration. Every write must carry
 
 | Method | Path | Success and input |
 | --- | --- | --- |
+| GET | /api/dashboard/summary | 200, workspace totals, distributions, duration and 30 daily buckets |
 | GET | /api/users | 200, active user IDs and names |
-| GET | /api/services | 200, active services for members, all for admins |
+| GET | /api/services | 200, active services for members, all for admins, with activeIncidents counts |
 | GET | /api/services/:id | 200, visible service |
 | POST | /api/services | 201, admin supplies name and optional description and owner ID. Owner defaults to creator. |
 | PATCH | /api/services/:id | 200, admin changes name, owner, description or isActive |
@@ -97,6 +99,20 @@ Use the authenticated session from login or registration. Every write must carry
 
 Service and incident PATCH requests and incident DELETE accept an optional If-Match header containing the last seen numeric version, for example `If-Match: "2"`. PATCH requires at least one permitted field. Server-controlled IDs, history, reporter, timestamps and resolution metadata cannot be supplied in ordinary edits. Use the dedicated assignment and status endpoints.
 
+### Dashboard summary
+
+GET /api/dashboard/summary requires a valid session and database readiness. The server returns success and a data object with these fields. No pagination or date parameters are needed.
+
+| Field | Meaning |
+| --- | --- |
+| total, active, critical, resolved | All non-deleted incidents, unresolved incidents, unresolved P1 incidents and resolved incidents respectively |
+| severity | P1 through P4 counts including zero values |
+| status | Counts for all five workflow states |
+| mttrMs | Mean duration in milliseconds or null when no valid resolution exists |
+| trends | 30 ordered objects containing date (YYYY-MM-DD in UTC), created and resolved counts |
+
+Reopening removes a prior resolution from both the trend and mean while preserving the incident's creation and activity. The chart period changes the displayed buckets only. GET /api/incidents?status=Active&severity=P1 returns the records behind the critical card.
+
 ### Filters and pagination
 
 ```http
@@ -107,7 +123,7 @@ GET /api/incidents?severity=P1&status=Open&page=1&limit=10
 | --- | --- |
 | search | Literal case-insensitive substring of incidentId or title, up to 150 characters |
 | severity | P1, P2, P3 or P4 |
-| status | Open, Investigating, Identified, Monitoring or Resolved |
+| status | Open, Investigating, Identified, Monitoring, Resolved or Active (list filter for all unresolved states) |
 | environment | Production, Staging or Development |
 | service, assignedTo, reportedBy | One 24-digit hexadecimal MongoDB ID per filter |
 | page | 1–1000000, default 1 |

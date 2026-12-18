@@ -27,3 +27,29 @@ button:not(:disabled) { cursor: pointer; }
   background-image: radial-gradient(#818cf820 1px, transparent 1px);
   background-size: 20px 20px;
 }
+
+@theme {
+  --color-indigo-700: #4338ca;
+  --color-slate-800: #1e293b;
+  --color-slate-200: #e2e8f0;
+  --color-emerald-600: #059669;
+  --color-amber-600: #d97706;
+}
+
+body:has(dialog[open]) { overflow: hidden; }
+.panel { @apply min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_2px_4px_#0f172a04]; }
+.panel-title { @apply text-base font-semibold tracking-tight; }
+.btn, .icon-btn {
+  @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60;
+}
+.btn { @apply min-h-10 border border-slate-200 bg-white px-4 py-2 text-sm shadow-xs hover:bg-slate-50; }
+.icon-btn { @apply size-9 text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
+.btn.accent { @apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700; }
+.btn.danger { @apply border-red-600 bg-red-600 text-white hover:bg-red-700; }
+.nav-link { @apply flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-indigo-300; }
+.nav-link.selected { @apply bg-indigo-600 text-white; }
+.control { @apply block min-h-10 w-full min-w-0 rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 shadow-xs focus:border-indigo-600 focus:outline-none focus:ring-3 focus:ring-indigo-100 disabled:bg-slate-50; }
+.label { @apply grid min-w-0 gap-2 text-sm font-semibold text-slate-800; }
+.label > span[role="alert"] { @apply text-xs font-medium text-red-700; }
+.text-link { @apply inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline; }
+.badge { @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap; }

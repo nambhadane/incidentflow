@@ -36,7 +36,7 @@ const positive = max => z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.
 export const filters = z.strictObject({
   search: text(150).optional(),
   severity: z.enum(severities).optional(),
-  status: z.enum(statuses).optional(),
+  status: z.enum([...statuses, 'Active']).optional(),
   environment: z.enum(environments).optional(),
   service: id.optional(),
   assignedTo: id.optional(),

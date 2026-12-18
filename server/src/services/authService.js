@@ -24,6 +24,6 @@ export async function authenticate({ email, password }) {
   );
 }
 
-export function profile({ id, name, email, role, lastLogin }) {
-  return { id, name, email, role, lastLogin: lastLogin ?? null };
+export function profile({ id, name, email, role, createdAt, lastLogin }) {
+  return { id, name, email, role, createdAt, lastLogin: lastLogin ?? null };
 }

@@ -4,15 +4,17 @@
 
 During an outage, ownership, investigation notes and fixes often get scattered across conversations. IncidentFlow aims to give developers and DevOps teams one incident record from first alert to resolution.
 
-## Phase 4 · Incident and service APIs
+## Phase 5 · Incident management workspace
 
 The Express API supports service administration, incident reporting, assignment, investigation comments, resolution and reopening. All active accounts share one team workspace. Members can see every live incident. There is no organization or tenant separation.
 
-The React dashboard still shows the signed-in profile and connectivity checks. Incident screens are the [next phase](docs/checklist.md). See the [API walkthrough](docs/api-documentation.md#try-the-workflow) for a complete example using the existing browser session.
+Use the dashboard to see active and critical incidents, then open a filtered list directly from any metric. Search by incident number or title, claim work, record investigation notes and review resolution history. Analytics shows 7-day and 30-day trends, severity, status and mean time to resolution. [Development checklist](docs/checklist.md) · [API walkthrough](docs/api-documentation.md#try-the-workflow)
 
-![IncidentFlow sign-in screen](docs/screenshots/login.png)
+![Incident overview](docs/screenshots/dashboard.png)
 
-[Registration](docs/screenshots/register.png) · [Mobile registration](docs/screenshots/mobile-register.png) · [Temporary dashboard](docs/screenshots/dashboard.png)
+Screenshots show fictional accounts and incidents stored in an isolated local MongoDB database. The application starts without demo data.
+
+[Login](docs/screenshots/login.png) · [Register](docs/screenshots/register.png) · [Mobile dashboard](docs/screenshots/mobile-dashboard.png) · [Incident list](docs/screenshots/incidents.png) · [New incident](docs/screenshots/create-incident.png) · [Investigation](docs/screenshots/incident-details.png) · [Services](docs/screenshots/services.png) · [Analytics](docs/screenshots/analytics.png)
 
 ## Run locally
 
@@ -37,7 +39,7 @@ Configure **server/.env** privately. Never commit this file or put secrets in Vi
 npm run dev
 ```
 
-Open [IncidentFlow](http://localhost:5173). Register a new user, refresh the dashboard and check both indicators. Sign out and revisit /dashboard to see the login redirect. The [health](http://localhost:5000/api/health) and [readiness](http://localhost:5000/api/ready) endpoints are also available directly with the example ports. Restart after configuration changes. Use Ctrl+C to stop both services. If PowerShell blocks npm.ps1, use npm.cmd.
+Open [IncidentFlow](http://localhost:5173). Register a new user and refresh the dashboard to confirm session restoration. Sign out and revisit /dashboard to see the login redirect. The [health](http://localhost:5000/api/health) and [readiness](http://localhost:5000/api/ready) endpoints are also available directly with the example ports. Restart after configuration changes. Use Ctrl+C to stop both services. If PowerShell blocks npm.ps1, use npm.cmd.
 
 ## Promote an administrator
 
@@ -48,6 +50,16 @@ npm --prefix server run promote-admin -- member@example.org --confirm
 ```
 
 The command changes only the role and update timestamp. It never creates a user. Reload the dashboard to see the new role. There is no public role-changing endpoint.
+
+## Demonstrate the workflow
+
+1. After promotion, refresh the admin session. Choose **Services → New service**, set the name and owner, and save. This works with local MongoDB or Atlas.
+2. Open **New Incident** and report an unassigned P1 incident affecting that service. Search for its INC number, filter by severity and edit the description.
+3. In a separate browser profile, register a second member. Open the incident and select **Claim incident**. Check **My Incidents** and add a comment.
+4. Start investigation, mark the cause identified, move to monitoring and resolve with a root cause and resolution notes. Inspect the timeline and the Analytics page.
+5. Return to the admin session and reload the detail page. Reopen with a reason and reassign. Verify the dashboard counts and previous resolution record. Use **Delete** and confirm only for a disposable demonstration incident.
+
+Totals exclude deleted incidents. Reopening restores the active count and removes the prior resolution from MTTR and the resolved trend. A subsequent resolution uses elapsed time since the original report. See [metric definitions](docs/architecture.md#dashboard-and-analytics).
 
 ## Optional local service seed
 
@@ -63,7 +75,7 @@ The six names are Authentication Service, Payment API, Order Management Service,
 
 ## Stack and checks
 
-React, React Router, Context, Vite, Tailwind v4, Axios, Lucide and React Hot Toast power the client. Node.js, Express, Mongoose, MongoDB, Zod, bcryptjs and jsonwebtoken handle validation, persistence and sessions.
+React, React Router, Context, Vite, Tailwind v4, Axios, Lucide, Recharts and React Hot Toast power the client. Node.js, Express, Mongoose, MongoDB, Zod, bcryptjs and jsonwebtoken handle validation, persistence and sessions.
 
 | Command | Purpose |
 | --- | --- |
@@ -75,4 +87,4 @@ Tests require no Atlas account or .env file. The first run downloads and caches 
 
 ## AI development experience
 
-Codex assisted with development, troubleshooting and verification across Phases 1–4. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.
+Codex assisted with development, troubleshooting and verification across Phases 1–5. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.

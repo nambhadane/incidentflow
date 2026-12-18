@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import { authorize, protect, requireDatabase } from '../middleware/authMiddleware.js';
 import * as services from '../controllers/serviceController.js';
 import * as incidents from '../controllers/incidentController.js';
+import { summary } from '../controllers/dashboardController.js';
 import { validateId } from '../validators/workspaceValidator.js';
 import { handle } from '../utils/http.js';
 
@@ -10,11 +11,12 @@ const router = express.Router();
 const admin = authorize('admin');
 const session = [cookieParser(), requireDatabase, protect, express.json({ limit: '128kb' })];
 
-router.use(['/users', '/services', '/incidents'], ...session, (req, res, next) => {
+router.use(['/dashboard', '/users', '/services', '/incidents'], ...session, (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
 router.param('id', validateId);
+router.get('/dashboard/summary', handle(summary));
 router.get('/users', handle(services.listUsers));
 router.get('/services', handle(services.listServices));
 router.get('/services/:id', handle(services.getService));

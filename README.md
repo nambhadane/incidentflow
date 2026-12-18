@@ -2,54 +2,35 @@
 
 **Report. Investigate. Resolve.**
 
-During an outage, ownership, investigation notes and fixes often get scattered across conversations. IncidentFlow aims to give developers and DevOps teams one incident record from first alert to resolution.
+When a checkout fails, one engineer may be investigating logs while another tracks customer reports in chat. IncidentFlow gives the team one place to see which service is affected, who owns the investigation and what restored service. Each incident keeps its history even if the problem returns.
 
-## Incident management workspace
+[Quick demo](#quick-demo) · [Screenshots](#screenshots) · [Architecture](#architecture) · [API](docs/api-documentation.md) · [Test results](docs/testing.md)
 
-The Express API supports service administration, incident reporting, assignment, investigation comments, resolution and reopening. All active accounts share one team workspace. Members can see every live incident. There is no organization or tenant separation.
+![Dashboard showing active incidents, severity, trends and recent reports](docs/screenshots/03-dashboard.png)
 
-Use the dashboard to see active and critical incidents, then open a filtered list directly from any metric. Search by incident number or title, claim work, record investigation notes and review resolution history. Analytics shows 7-day and 30-day trends, severity, status and mean time to resolution. [Development checklist](docs/checklist.md) · [API walkthrough](docs/api-documentation.md#try-the-workflow)
+## Installation
 
-![Incident overview](docs/screenshots/03-dashboard.png)
-
-Screenshots show fictional accounts and incidents stored in an isolated local MongoDB database. The application starts without demo data.
-
-[Login](docs/screenshots/01-login.png) · [Register](docs/screenshots/02-register.png) · [Mobile dashboard](docs/screenshots/10-mobile-dashboard.png) · [Incident list](docs/screenshots/04-incidents.png) · [New incident](docs/screenshots/05-create-incident.png) · [Investigation](docs/screenshots/06-incident-details.png) · [Activity timeline](docs/screenshots/07-activity-timeline.png) · [Services](docs/screenshots/08-services.png) · [Analytics](docs/screenshots/09-analytics.png)
-
-## Run locally
-
-Use Node.js 22.12.0 and npm. Install the locked dependencies from the repository root.
+Install Git. The verified Windows setup uses Node.js 22.12.0 and npm 11.5.2. The commands below use PowerShell. If script execution is restricted, use `npm.cmd` in place of `npm`.
 
 ```powershell
+git clone https://github.com/nambhadane/incidentflow.git
+cd incidentflow
 npm ci
 npm --prefix client ci
 npm --prefix server ci
-if (-not (Test-Path -LiteralPath server/.env)) {
-  Copy-Item -LiteralPath server/.env.example -Destination server/.env
-}
 ```
 
-Configure **server/.env** privately. Never commit this file or put secrets in Vite variables.
+## Quick demo
 
-1. For Atlas, create a database user with read/write access limited to your development database. Add your current IP to the project's network access list. Select **Connect → Drivers → Node.js** and configure MONGODB_URI with the database name before the query string. Percent-encode special characters in credentials. See the [Atlas connection guide](https://www.mongodb.com/docs/atlas/connect-to-database-deployment/?interface=atlas-ui). A running local MongoDB server is also supported.
-2. Use a secure generator to create a random 32-byte or longer JWT_SECRET encoded as hex or base64. Validation requires at least 32 characters and 10 distinct characters. Use a different secret per environment.
-3. Keep NODE_ENV, PORT and CLIENT_URL aligned with [the example](server/.env.example). CLIENT_URL is the exact browser origin without a trailing slash. BCRYPT_SALT_ROUNDS defaults to 12 and accepts 10–15. If changing the API port, update VITE_API_URL in client/.env.local to the API URL including /api. Keep both local URLs on the same hostname for cookie support.
+No Atlas account or .env file is required. Use two fresh terminals at the repository root. The first run may download a MongoDB binary. If the ports are busy, use the [alternate ports](#alternate-ports) below.
 
-```powershell
-npm run dev
-```
-
-Open [IncidentFlow](http://localhost:5173). Register a new user and refresh the dashboard to confirm session restoration. Sign out and revisit /dashboard to see the login redirect. The [health](http://localhost:5000/api/health) and [readiness](http://localhost:5000/api/ready) endpoints are also available directly with the example ports. Restart after configuration changes. Use Ctrl+C to stop both services. If PowerShell blocks npm.ps1, use npm.cmd.
-
-## Run a fictional demo
-
-After the three npm installs above, open two fresh PowerShell terminals at the repository root. You can skip the .env setup for this demo. Stop any other IncidentFlow server first. In terminal 1 run the following command and wait for the ready message. The first run may download a MongoDB binary.
+**1. Start the temporary database** in terminal 1 and wait for the ready message on port 27019.
 
 ```powershell
 npm run demo:db
 ```
 
-In terminal 2 use two distinct, temporary passwords of 8 or more characters each, up to 72 UTF-8 bytes. The prompts hide your input. These settings apply to this shell and take precedence over server/.env.
+**2. Seed fictional records** in terminal 2. Choose two different temporary passwords, each at least eight characters and at most 72 UTF-8 bytes. The prompts hide your input. These shell variables take precedence over server/.env.
 
 ```powershell
 $env:NODE_ENV = 'development'
@@ -65,54 +46,196 @@ $env:DEMO_ADMIN_PASSWORD = $null
 $env:DEMO_MEMBER_PASSWORD = $null
 ```
 
-After the seed succeeds, run `npm run dev` in terminal 2. Open [the login page](http://localhost:5173/login). Use alex@example.org with the admin password. The three fictional members maya@example.org, sam@example.org and priya@example.org share the temporary member password. Try opening INC-0030, adding a comment and advancing it to resolution. Compare the dashboard before and after.
+**3. Start the app** in terminal 2 after the seed succeeds.
 
-The seed creates four users, six services and 30 incidents over 30 UTC dates. A repeat run preserves edits and passwords. The command refuses production, remote hosts, other database names and populated databases without a completed seed marker. If interrupted partway, start a fresh disposable instance. Keep this unauthenticated local database on a trusted machine and use only fictional information. Stop terminal 2 and then terminal 1 with Ctrl+C and close both shells. Stopping the temporary database discards its contents.
+```powershell
+npm run dev
+```
 
-## Promote an administrator
+Open [IncidentFlow](http://localhost:5173/login). Sign in with the password you chose for the corresponding role.
 
-An operator with trusted server and database access can promote an existing active member. Verify the intended database and the identity of the account owner first. Email ownership verification is outside the current scope. Replace the example address with the intended member's address.
+| Role | Fictional accounts |
+| --- | --- |
+| Administrator | alex@example.org |
+| Members sharing the demo member password | maya@example.org, sam@example.org, priya@example.org |
+
+### Demonstrate the workflow
+
+Open **INC-0030** as the administrator. Add an investigation note, mark the issue identified and move it to monitoring. Resolve it with a root cause and resolution notes. Review the timeline and return to the dashboard. With the initial 30 incidents across six services, the active count falls from 10 to 9 and the resolved count rises from 20 to 21.
+
+The seed accepts only a direct local `127.0.0.1` connection to `incidentflow_demo` in development or test mode. Rerunning it preserves edits and passwords. It refuses an unrelated populated database. Use fictional information on a trusted machine. The temporary database has no access control. Stop the app first, then the database with Ctrl+C and close both shells. Stopping the database discards its contents.
+
+### Alternate ports
+
+If another session is using the defaults, set `$env:DEMO_DB_PORT = '27149'` in terminal 1 before starting the database. In terminal 2, use the following settings **in place of** the four corresponding defaults above, and add `VITE_DEV_PORT` before seeding. Keep the same secret and password steps. Open [the alternate login page](http://localhost:5187/login).
+
+```powershell
+$env:PORT = '5087'
+$env:CLIENT_URL = 'http://localhost:5187'
+$env:VITE_DEV_PORT = '5187'
+$env:VITE_API_URL = 'http://localhost:5087/api'
+$env:MONGODB_URI = 'mongodb://127.0.0.1:27149/incidentflow_demo'
+```
+
+## Key features
+
+- **Accounts and roles** — Register, sign in and restore a session on refresh. Members can report and claim incidents. Administrators can assign work, reopen incidents and soft-delete records.
+- **Services** — Set a service owner and track unresolved incidents. Deactivation preserves historical links.
+- **Investigation** — Record severity, environment and affected service. Add comments and review assignment changes, status transitions and resolution history.
+- **Finding work** — Search by incident number or title, combine filters, sort and page through results. My Incidents shows your assignments.
+- **Analytics** — Compare 7-day and 30-day trends, status and severity distributions, and mean time to resolution (MTTR) for currently resolved incidents.
+- **Responsive layout** — Switch between desktop tables and mobile cards with a collapsible navigation menu.
+
+## Screenshots
+
+The numbered screenshots follow the same fictional incident through resolution. The dashboard above shows the starting counts.
+
+| Stage | Views |
+| --- | --- |
+| Sign in | [Login](docs/screenshots/01-login.png) · [Registration](docs/screenshots/02-register.png) |
+| Report | [Incident management](docs/screenshots/04-incidents.png) · [New incident](docs/screenshots/05-create-incident.png) |
+| Investigate | [Incident details](docs/screenshots/06-incident-details.png) · [Activity timeline](docs/screenshots/07-activity-timeline.png) |
+| Review | [Services](docs/screenshots/08-services.png) · [Analytics](docs/screenshots/09-analytics.png) · [Mobile dashboard](docs/screenshots/10-mobile-dashboard.png) |
+
+## Technology stack
+
+| Area | Technologies and purpose |
+| --- | --- |
+| Client | React and React Router for views and navigation, Axios for HTTP requests |
+| Interface | Tailwind CSS for layout, Lucide for icons, Recharts for analytics |
+| API | Node.js and Express for routing, middleware and request handling |
+| Persistence | MongoDB and Mongoose for documents, references, indexes and aggregations |
+| Security | Zod for validation, bcryptjs for password hashing, jsonwebtoken for sessions |
+| Tooling | Vite for builds, Oxlint for linting, Vitest and Supertest for API tests, mongodb-memory-server-core for disposable databases |
+
+## Architecture
+
+A protected workspace request follows this path.
+
+```mermaid
+flowchart LR
+  R[React] --> A[Axios]
+  A --> E[Express routes]
+  E --> Auth[Authentication middleware]
+  Auth --> C[Controllers]
+  C --> S[Domain services]
+  S --> M[Mongoose]
+  C --> M
+  Auth --> M
+  M --> DB[(MongoDB)]
+```
+
+### Incident lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open
+  Open --> Investigating
+  Investigating --> Identified
+  Identified --> Monitoring
+  Monitoring --> Resolved
+  Resolved --> Investigating : Admin reopens with a reason
+```
+
+The assignee or an administrator can advance an incident. Resolving requires a root cause and resolution notes. Reopening preserves the previous resolution in history and removes it from current MTTR. A subsequent resolution measures elapsed time from the original report.
+
+### Database design
+
+- **User** stores an account, password hash, role and active flag.
+- **Service** references its owner and creator, both users.
+- **Incident** references a service, reporter, optional assignee and resolver. Embedded activity records hold actors, timestamps, comments and changes. Version checks protect concurrent edits.
+- **Counter** uses an atomic MongoDB increment to allocate numbers such as `INC-0031`. A failed creation can leave a gap.
+
+See [architecture and trade-offs](docs/architecture.md) for the permissions and consistency rules.
+
+### Project layout
+
+```text
+client/
+  src/
+    components/  context/  hooks/  layouts/
+    pages/       services/ utils/
+server/
+  scripts/       Demo database, seeds and administrator promotion
+  src/
+    config/      controllers/  middleware/  models/
+    routes/      services/     utils/       validators/
+  tests/         API and database tests
+docs/            Design, API, testing, AI log and screenshots
+```
+
+## Persistent development setup
+
+Skip this section for the demo. In a fresh shell, use a running local MongoDB or create a database user with access limited to your development database in Atlas. Allow your current IP in Atlas and use the Node.js driver URI with a database name. Percent-encode credentials in that URI.
+
+```powershell
+if (-not (Test-Path -LiteralPath server/.env)) {
+  Copy-Item -LiteralPath server/.env.example -Destination server/.env
+}
+```
+
+Edit [the example settings](server/.env.example) in your private **server/.env** copy.
+
+| Variable | Local example or instruction |
+| --- | --- |
+| NODE_ENV | `development` |
+| PORT | `5000` for Express |
+| CLIENT_URL | `http://localhost:5173` exactly, without a trailing slash |
+| MONGODB_URI | `mongodb://127.0.0.1:27017/incidentflow` or your private Atlas URI |
+| JWT_SECRET | Generate a separate random 32-byte secret encoded as hex. Validation requires at least 32 characters and 10 distinct characters. |
+| BCRYPT_SALT_ROUNDS | Optional integer from 10 to 15, default 12 |
+
+Run `npm run dev` at the root. Open [the client](http://localhost:5173) and register a member. [Health](http://localhost:5000/api/health) checks Express and [readiness](http://localhost:5000/api/ready) checks MongoDB. Startup leaves the database unseeded.
+
+### Promote an administrator
+
+Verify the account owner and target database, then replace the example with the registered address. Refresh the session after promotion.
 
 ```powershell
 npm --prefix server run promote-admin -- member@example.org --confirm
 ```
 
-The command changes only the role and update timestamp. It never creates a user. Reload the dashboard to see the new role. There is no public role-changing endpoint.
+Create a service under **Services** before reporting your first incident. For a local development database, an optional `npm --prefix server run seed-services -- --confirm` adds six services using the earliest active admin.
 
-## Demonstrate the workflow
+## API summary
 
-1. After promotion, refresh the admin session. Choose **Services → New service**, set the name and owner, and save. This works with local MongoDB or Atlas.
-2. Open **New Incident** and report an unassigned P1 incident affecting that service. Search for its INC number, filter by severity and edit the description.
-3. In a separate browser profile, register a second member. Open the incident and select **Claim incident**. Check **My Incidents** and add a comment.
-4. Start investigation, mark the cause identified, move to monitoring and resolve with a root cause and resolution notes. Inspect the timeline and the Analytics page.
-5. Return to the admin session and reload the detail page. Reopen with a reason and reassign. Verify the dashboard counts and previous resolution record. Use **Delete** and confirm only for a disposable demonstration incident.
+All routes use the `/api` prefix. See [API documentation](docs/api-documentation.md) for request bodies, permissions, version headers and errors.
 
-Totals exclude deleted incidents. Reopening restores the active count and removes the prior resolution from MTTR and the resolved trend. A subsequent resolution uses elapsed time since the original report. See [metric definitions](docs/architecture.md#dashboard-and-analytics).
+| Routes | Purpose |
+| --- | --- |
+| `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | Account and session |
+| `GET /users`, `GET /dashboard/summary` | Directory and workspace metrics |
+| `GET /services`, `POST /services`, `GET /services/:id`, `PATCH /services/:id` | Service catalog |
+| `GET /incidents`, `POST /incidents`, `GET /incidents/:id`, `PATCH /incidents/:id`, `DELETE /incidents/:id` | Search, report, edit and soft-delete |
+| Under `/incidents/:id` — `PATCH /assign`, `PATCH /status`, `POST /comments`, `GET /activity` | Ownership, lifecycle and timeline |
 
-## Optional local service seed
-
-After promoting an existing local account, run this command from the repository root.
+## Testing
 
 ```powershell
-npm --prefix server run seed-services -- --confirm
+npm test
+npm run build
+npm run lint
+client/node_modules/.bin/oxlint.cmd server/src server/scripts server/tests server/vitest.config.js
 ```
 
-The command requires development or test mode and a plain loopback MongoDB URI with a database name, without credentials or options. It refuses production and Atlas connections. It uses the earliest active admin as creator and owner. Running it again preserves existing services, owners and inactive flags.
+**96 tests passed across six suites.** The production client build and both lint checks passed. Tests launch disposable local MongoDB processes. Browser checks run separately. See [verification results and coverage limits](docs/testing.md).
 
-The six names are Authentication Service, Payment API, Order Management Service, Notification Service, Database Service and Frontend Application. For Atlas, use the authenticated service creation endpoint. Startup never seeds data.
+## Security
 
-## Stack and checks
+Passwords are hashed with bcrypt. An eight-hour signed JWT travels in an HTTP-only, SameSite=Lax cookie with Secure enabled in production. The API verifies the session and current account, checks roles and ownership, validates inputs and requires the configured origin on writes. Login and registration are rate limited. Keep secrets out of Git and all client-side Vite settings.
 
-React, React Router, Context, Vite, Tailwind v4, Axios, Lucide, Recharts and React Hot Toast power the client. Node.js, Express, Mongoose, MongoDB, Zod, bcryptjs and jsonwebtoken handle validation, persistence and sessions.
+## AI-assisted development
 
-| Command | Purpose |
-| --- | --- |
-| `npm test` | Vitest and Supertest against temporary local MongoDB processes |
-| `npm run lint` | Check client code with Oxlint |
-| `npm run build` | Generate the production client in client/dist |
+Codex assisted with implementation, debugging, tests, browser checks and documentation. The [development log](docs/ai-usage.md) distinguishes these checks from independent review. No verified Code0 activities have been recorded.
 
-Tests require no Atlas account or .env file. The first run downloads and caches a MongoDB binary. See [architecture and limitations](docs/architecture.md), [API examples](docs/api-documentation.md) and [verification](docs/testing.md).
+## Known limitations
 
-## AI development experience
+All active users share one workspace. People report incidents manually. The application does not monitor infrastructure or synchronize other users' changes live. Embedded activity history is bounded by MongoDB's document size limit. Rate limits are local to one server process.
 
-Codex assisted with development, troubleshooting and verification across Phases 1–6. The [AI usage log](docs/ai-usage.md) records that work. Code0 activities are still pending.
+## Future improvements
+
+Real-time notifications, monitoring integrations, multiple workspaces, email notifications and advanced incident reporting.
+
+## Author
+
+[Namrata Bhadane](https://github.com/nambhadane)

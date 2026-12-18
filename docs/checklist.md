@@ -8,6 +8,7 @@
 - [x] **5b. Analytics and dashboard** — Aggregate totals, active, critical and resolved counts, mean time to resolution, trends, severity and status distributions. Chart results and show recent incidents.
 - [x] **6. Workflow testing and polish** — Check access controls, validation, database behavior, responsive navigation, keyboard access, skeletons, empty states, errors, dialogs and notifications.
 - [x] **6b. Demo preparation** — Verify the isolated demo seed, capture ten browser screenshots and update setup instructions and limitations.
+- [x] **7. Repository preparation** — Review public files, document setup and verify a clean local installation and demo.
 - [ ] **Submission** — Personally validate the workflows, document 3–5 genuine Code0 activities, review the implementation, confirm public repository access and share the link before the deadline.
 
 Add tests and record actual Code0 use throughout development.

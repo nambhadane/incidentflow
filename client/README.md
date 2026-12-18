@@ -1,16 +1,7 @@
-# React + Vite
+﻿# IncidentFlow client
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React frontend uses Vite, React Router and Axios. Start both the API and the client from the repository root using the [installation and demo instructions](../README.md#installation).
 
-Currently, two official plugins are available:
+Routes live in [App.jsx](src/App.jsx). [AuthContext](src/context/AuthContext.jsx) restores the session and [useWorkspace](src/hooks/useWorkspace.js) manages reads and mutations. The [API client](src/services/api.js) sends the session cookie with requests.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+From this directory, run `npm run lint` to check the client or `npm run build` to generate `dist/`. Only use public values in Vite settings.

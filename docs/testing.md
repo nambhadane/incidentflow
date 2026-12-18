@@ -1,4 +1,4 @@
-﻿# Phase 6 verification
+﻿# Verification
 
 ## Reproduce automated checks
 
@@ -26,6 +26,18 @@ Vitest disables environment file loading. Database suites create temporary Mongo
 | **Total** | **96** | **6 files passed** |
 
 Vite built the production client. Client and server Oxlint checks passed. The Phase 2 startup check also verified retry after initial connection failure and HTTP and database shutdown.
+
+## Phase 7 clean installation
+
+Codex copied the intended project source and lockfiles to a new directory outside the working repository on Windows with Node.js 22.12.0 and npm 11.5.2. The copy excluded dependencies, private environment files, builds and local data. This checked the local submission files. A public GitHub clone and another machine were not tested.
+
+All three npm ci commands passed. npm reported zero known vulnerabilities for each install. The six suites above, production build, client lint and server lint passed.
+
+Two repeat runs hit test time limits during CLI startup. Administrator promotion exceeded five seconds and two consecutive service seeds exceeded their combined 15 seconds. Each child process now has a 15-second limit. Those tests allow 20 and 35 seconds respectively including database assertions. Vitest uses at most two workers to limit parallel MongoDB startups. The assertions are unchanged.
+
+The default ports were occupied. The verification harness stopped at its port check before accessing that session. With the [alternate port settings](../README.md#alternate-ports), npm run demo:db started on 27149, npm run seed:demo created the fictional dataset and npm run dev started the API on 5087 and Vite on 5187. The harness generated temporary passwords in memory in place of interactive input.
+
+Headless Edge signed in as the fictional admin, loaded the dashboard and opened INC-0030. After a comment and status changes, the [timeline](screenshots/07-activity-timeline.png) displayed **Resolution time** with a formatted value. Reopening preserved the same label in the prior resolution snapshot. No unexpected browser console or page errors were recorded.
 
 ## Phase 6 results
 

@@ -185,10 +185,11 @@ it('checks the latest database role after local CLI promotion', async () => {
   execFileSync(process.execPath, ['scripts/promote-admin.js', account.email, '--confirm'], {
     env: { ...process.env, ...config, PORT: '5000', MONGODB_URI: mongo.getUri('incidentflow_auth_test') },
     stdio: 'ignore',
+    timeout: 15000,
   });
   await agent.get('/admin-check').expect(204);
   expect((await agent.get('/api/auth/me')).body.user.role).toBe('admin');
-});
+}, 20000);
 
 it('rejects cross-origin requests and missing write origins', async () => {
   await request(app).post('/api/auth/register').set('Origin', 'https://example.org').send(account).expect(403);

@@ -8,6 +8,13 @@ const icons = {
   assigned: UserRound, reassigned: UserRound, comment_added: MessageSquare, resolved: CircleCheck, reopened: RotateCcw,
 };
 
+const fieldLabels = {
+  title: 'Title', description: 'Description', severity: 'Severity', environment: 'Environment',
+  service: 'Affected service', status: 'Status', rootCause: 'Root cause',
+  resolution: 'Resolution notes', preventiveAction: 'Preventive action',
+  resolvedAt: 'Resolved at', resolvedBy: 'Resolved by', resolutionDurationMs: 'Resolution time',
+};
+
 function Changes({ event, names }) {
   const { oldValue, newValue, type } = event;
   if (type === 'assigned' || type === 'reassigned') {
@@ -18,12 +25,13 @@ function Changes({ event, names }) {
   function display(key, value) {
     if (key === 'resolvedAt') return dateTime(value);
     if (key === 'resolutionDurationMs') return duration(value);
-    if (key === 'resolvedBy' || key === 'service') return names[value] || value;
+    if (key === 'resolvedBy') return names[value] || 'Former member';
+    if (key === 'service') return names[value] || 'Unavailable service';
     return value;
   }
   return <dl className="mt-2 grid gap-1">{Object.entries(values).map(([key, value]) =>
     <div className="flex flex-wrap gap-x-2" key={key}>
-      <dt className="font-medium text-slate-700 capitalize">{key.replace(/([A-Z])/g, ' $1')}</dt>
+      <dt className="font-medium text-slate-700">{fieldLabels[key] ?? 'Detail'}</dt>
       <dd className="whitespace-pre-wrap">{oldValue && type === 'updated' && <>{display(key, oldValue[key])} → </>}{display(key, value)}</dd>
     </div>)}</dl>;
 }

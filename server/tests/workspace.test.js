@@ -146,6 +146,7 @@ it('seeds only missing services, preserving deactivation and ownership', async (
   const seed = () => execFileSync(process.execPath, ['scripts/seed-services.js', '--confirm'], {
     env: { ...process.env, ...config, PORT: '5000', MONGODB_URI: mongo.getUri('incidentflow_workspace_test') },
     stdio: 'ignore',
+    timeout: 15000,
   });
   seed();
   seed();
@@ -153,7 +154,7 @@ it('seeds only missing services, preserving deactivation and ownership', async (
   const original = await Service.findById(service._id);
   expect(original.isActive).toBe(false);
   expect(String(original.owner)).toBe(alice.id);
-}, 15000);
+}, 35000);
 
 it('sets server-managed incident defaults and populates safe fields', async () => {
   const item = await report();

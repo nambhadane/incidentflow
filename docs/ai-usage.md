@@ -14,6 +14,10 @@ In Phase 5, Codex integrated the React dashboard, services, incident workflows a
 
 Codex reviewed the workspace, tightened form and request handling, added the opt-in demo and its integration tests and ran the checks in [testing.md](testing.md). The initial demo check exposed a UTC date boundary error. A browser run then reproduced a stale version conflict immediately after a comment. Codex adjusted the timestamps and refresh handling and repeated the checks. Codex captured the ten numbered screenshots from Edge using fictional records. These are automated checks run by Codex. Candidate review and independent verification are pending.
 
+## Phase 7 assistance by Codex
+
+Codex replaced generated timeline labels with explicit text, reviewed repository contents, revised both READMEs and checked a clean local copy. Existing sessions occupied the default ports, so Codex added optional local port settings and used a separate temporary database. Codex tested the demo in Edge, refreshed the workspace screenshots and checked the resolution label after reopening. After two CLI tests timed out on repeat runs, Codex bounded child process execution and limited concurrent test workers. See [clean installation results](testing.md#phase-7-clean-installation).
+
 ## Code0 VS Code extension
 
 No verified Code0 activities have been recorded yet. During development, record 3–5 real activities using the following fields. Include only checks personally performed and omit credentials or private data.

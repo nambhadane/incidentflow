@@ -190,6 +190,6 @@ Errors use a JSON error string. Invalid fields, bad references and illegal trans
 
 ## Demo and conflict handling
 
-[Local demo setup](../README.md#run-a-fictional-demo) uses CLI commands. There is no HTTP seed or password reset route. The demo uses the usual authenticated endpoints. A fresh seed has 30 incidents, 10 active, 2 active critical and 20 resolved. Resolving INC-0030 in the screenshot walkthrough changes the split to 9 active and 21 resolved.
+[Local demo setup](../README.md#quick-demo) uses CLI commands. There is no HTTP seed or password reset route. The demo uses the usual authenticated endpoints. A fresh seed has 30 incidents, 10 active, 2 active critical and 20 resolved. Resolving INC-0030 in the screenshot walkthrough changes the split to 9 active and 21 resolved.
 
 After a comment or change, retrieve the updated incident before sending the next versioned change. On HTTP 409, reload the record, review other changes and reapply only the intended edits.

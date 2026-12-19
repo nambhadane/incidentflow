@@ -1,6 +1,15 @@
-﻿# Architecture
+# Architecture
 
 The root scripts run separate Vite and Express processes. Production must serve the client over HTTPS with an SPA fallback for browser routes and the API on the same site.
+
+## Request and response lifecycle
+
+The [system diagram](../README.md#architecture) shows the client and API boundary. React pages own form state. Shared hooks call Axios services so components use the same cookie and error handling rules.
+
+1. Express checks the request origin before routing. Authentication routes apply rate limits and validation middleware. Workspace routes verify readiness and the current account before dispatching protected requests.
+2. Route middleware checks resource IDs and administrator privileges where required. Controllers validate workspace request bodies and queries using strict Zod schemas. Clients cannot supply server-managed history through an edit.
+3. Services check references, permissions and lifecycle rules. Mongoose models enforce schema constraints and indexes. The dashboard controller aggregates in MongoDB to report totals across all pages.
+4. Controllers return JSON with an HTTP status. The Express 4 handler forwards rejected controller promises to the shared error middleware. The client shows validation feedback, reloads affected records on success and leaves conflicting changes for a person to review.
 
 ## Browser and session
 
@@ -33,7 +42,7 @@ Registration accepts a strict list of fields and always creates a member. The se
 
 The controller sends only id, name, email, role, createdAt and lastLogin. A signed HS256 JWT contains the user ID as subject and issued/expiry timestamps. The token and host-only cookie both expire after eight hours. The cookie uses HttpOnly, SameSite=Lax, Path=/ and Secure in production. Logout clears the same cookie options.
 
-protect verifies the signature, algorithm and expiry, then loads the current active account from MongoDB. authorize checks the database role against the permitted roles and returns 403 on insufficient access. Service writes and incident deletion use requireDatabase, protect and authorize('admin'). The test-only admin route exercises this chain's role check. Operators promote existing users through the [local CLI](../README.md#promote-an-administrator).
+protect verifies the signature, algorithm and expiry, then loads the current active account from MongoDB. authorize checks the database role against the permitted roles and returns 403 on insufficient access. Service writes and incident deletion use requireDatabase, protect and authorize('admin'). Operators promote existing users through the [local CLI](../README.md#promote-an-administrator).
 
 Helmet adds response headers. Credentialed CORS and an explicit Origin check allow only the configured frontend. Every write requires a matching Origin, including login and logout. This is the server's CSRF check alongside SameSite cookies. See [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). Auth JSON bodies are limited to 8 KB and workspace requests to 128 KB. Auth endpoints permit 120 requests per IP per minute with an additional combined 15 login and registration attempts per 15 minutes.
 
@@ -44,7 +53,7 @@ Helmet adds response headers. Credentialed CORS and an explicit Origin check all
 - Rate limits are in process and reset on restart. Multi-instance deployment needs a shared store and correctly configured proxy trust.
 - Email verification, account recovery and multi-factor authentication are outside the current scope. A duplicate signup returns 409 and therefore reveals whether an email is registered.
 
-## Phase 4 workspace
+## Shared workspace
 
 All accounts share one team. There is no tenant boundary. Before onboarding multiple organizations, add workspace membership checks and scope every query, unique index and counter to the correct tenant.
 

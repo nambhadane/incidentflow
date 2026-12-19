@@ -1,16 +1,26 @@
-﻿# IncidentFlow
+# IncidentFlow
 
 **Report. Investigate. Resolve.**
 
-When a checkout fails, one engineer may be investigating logs while another tracks customer reports in chat. IncidentFlow gives the team one place to see which service is affected, who owns the investigation and what restored service. Each incident keeps its history even if the problem returns.
+IncidentFlow helps software development and DevOps teams report outages, coordinate investigations and document how service was restored.
+
+**Problem.** When updates are scattered across chat threads, it is hard to tell who owns a failure, what the team has tried or how long a fix took. The next engineer may have to reconstruct the same investigation.
+
+**Solution.** Each report connects an affected service to an owner, a timeline and a resolution record. The dashboard highlights unresolved critical incidents and shows mean resolution time for resolved reports.
 
 [Quick demo](#quick-demo) · [Screenshots](#screenshots) · [Architecture](#architecture) · [API](docs/api-documentation.md) · [Test results](docs/testing.md)
 
+## Application preview
+
 ![Dashboard showing active incidents, severity, trends and recent reports](docs/screenshots/03-dashboard.png)
+
+## Prerequisites
+
+Install Git. The verified Windows setup uses Node.js 22.12.0 and npm 11.5.2. The local demo and tests use a temporary MongoDB server managed by `mongodb-memory-server-core` (default binary 8.3.16). For persistent data, use a running MongoDB instance or Atlas. No separate MongoDB installation is needed for the demo.
 
 ## Installation
 
-Install Git. The verified Windows setup uses Node.js 22.12.0 and npm 11.5.2. The commands below use PowerShell. If script execution is restricted, use `npm.cmd` in place of `npm`.
+The commands below use PowerShell. If script execution is restricted, use `npm.cmd` in place of `npm`.
 
 ```powershell
 git clone https://github.com/nambhadane/incidentflow.git
@@ -22,7 +32,7 @@ npm --prefix server ci
 
 ## Quick demo
 
-No Atlas account or .env file is required. Use two fresh terminals at the repository root. The first run may download a MongoDB binary. If the ports are busy, use the [alternate ports](#alternate-ports) below.
+No Atlas account or .env file is required. Use two fresh terminals at the repository root. The first run may download a MongoDB binary. If the ports are busy, use the [alternate ports](#alternate-ports) below. Vite allows one dev server per project directory. Use a separate checkout for a second simultaneous demo.
 
 **1. Start the temporary database** in terminal 1 and wait for the ready message on port 27019.
 
@@ -45,6 +55,8 @@ npm run seed:demo
 $env:DEMO_ADMIN_PASSWORD = $null
 $env:DEMO_MEMBER_PASSWORD = $null
 ```
+
+Wait for **Created fictional demo data with 4 accounts, 6 services and 30 incidents.** If the database is already populated, the original passwords still apply. Entering passwords alone does not create accounts. If seeding is interrupted, check the output before starting the app. A partial seed requires a fresh temporary database.
 
 **3. Start the app** in terminal 2 after the seed succeeds.
 
@@ -79,9 +91,9 @@ $env:MONGODB_URI = 'mongodb://127.0.0.1:27149/incidentflow_demo'
 
 ## Key features
 
-- **Accounts and roles** — Register, sign in and restore a session on refresh. Members can report and claim incidents. Administrators can assign work, reopen incidents and soft-delete records.
+- **Accounts and roles** — Register and sign in with a JWT session that survives refresh. Members can report and claim incidents. Administrators can assign work, reopen incidents and soft-delete records.
 - **Services** — Set a service owner and track unresolved incidents. Deactivation preserves historical links.
-- **Investigation** — Record severity, environment and affected service. Add comments and review assignment changes, status transitions and resolution history.
+- **Investigation** — Each report gets a unique ID such as `INC-0030`. Set severity (P1–P4), environment and affected service. Add comments and review assignment changes, status transitions and resolution history including root causes and fixes.
 - **Finding work** — Search by incident number or title, combine filters, sort and page through results. My Incidents shows your assignments.
 - **Analytics** — Compare 7-day and 30-day trends, status and severity distributions, and mean time to resolution (MTTR) for currently resolved incidents.
 - **Responsive layout** — Switch between desktop tables and mobile cards with a collapsible navigation menu.
@@ -90,38 +102,76 @@ $env:MONGODB_URI = 'mongodb://127.0.0.1:27149/incidentflow_demo'
 
 The numbered screenshots follow the same fictional incident through resolution. The dashboard above shows the starting counts.
 
-| Stage | Views |
-| --- | --- |
-| Sign in | [Login](docs/screenshots/01-login.png) · [Registration](docs/screenshots/02-register.png) |
-| Report | [Incident management](docs/screenshots/04-incidents.png) · [New incident](docs/screenshots/05-create-incident.png) |
-| Investigate | [Incident details](docs/screenshots/06-incident-details.png) · [Activity timeline](docs/screenshots/07-activity-timeline.png) |
-| Review | [Services](docs/screenshots/08-services.png) · [Analytics](docs/screenshots/09-analytics.png) · [Mobile dashboard](docs/screenshots/10-mobile-dashboard.png) |
+<details>
+<summary>View sign-in, incident management, services, analytics and mobile screens</summary>
+
+**Login**
+
+![Login](docs/screenshots/01-login.png)
+
+**Registration**
+
+![Registration](docs/screenshots/02-register.png)
+
+**Incident list**
+
+![Incident list](docs/screenshots/04-incidents.png)
+
+**Create incident**
+
+![Create incident](docs/screenshots/05-create-incident.png)
+
+**Incident details**
+
+![Incident details](docs/screenshots/06-incident-details.png)
+
+**Activity timeline**
+
+![Activity timeline](docs/screenshots/07-activity-timeline.png)
+
+**Service management**
+
+![Service management](docs/screenshots/08-services.png)
+
+**Analytics**
+
+![Analytics](docs/screenshots/09-analytics.png)
+
+**Mobile dashboard**
+
+![Mobile dashboard](docs/screenshots/10-mobile-dashboard.png)
+
+</details>
 
 ## Technology stack
 
-| Area | Technologies and purpose |
-| --- | --- |
-| Client | React and React Router for views and navigation, Axios for HTTP requests |
-| Interface | Tailwind CSS for layout, Lucide for icons, Recharts for analytics |
-| API | Node.js and Express for routing, middleware and request handling |
-| Persistence | MongoDB and Mongoose for documents, references, indexes and aggregations |
-| Security | Zod for validation, bcryptjs for password hashing, jsonwebtoken for sessions |
-| Tooling | Vite for builds, Oxlint for linting, Vitest and Supertest for API tests, mongodb-memory-server-core for disposable databases |
+| Technology | Category | Purpose |
+| --- | --- | --- |
+| React, React Router | Frontend | Pages, session state and navigation |
+| Axios | HTTP client | Send requests with the session cookie |
+| Tailwind CSS, Lucide, Recharts | Interface | Responsive layouts, icons and charts |
+| Node.js, Express | API | Routes, middleware and error handling |
+| MongoDB, Mongoose | Data | Documents, references, indexes and aggregations |
+| Zod, bcryptjs, jsonwebtoken | Validation and identity | Validate input, hash passwords and sign sessions |
+| Vite, Oxlint | Development | Dev server, production build and linting |
+| Vitest, Supertest, mongodb-memory-server-core | Testing | Test API requests against disposable databases |
 
 ## Architecture
 
-A protected workspace request follows this path.
+React manages forms, navigation and loading states. Express checks identity and inputs, enforces permissions and computes metrics. The browser never connects directly to MongoDB.
 
 ```mermaid
-flowchart LR
-  R[React] --> A[Axios]
-  A --> E[Express routes]
-  E --> Auth[Authentication middleware]
+flowchart TD
+  R[React frontend] --> A[Axios] --> E[Express REST API]
+  E -->|Protected requests| Auth[Authentication middleware]
+  E -->|Login and registration| V[Validation middleware]
   Auth --> C[Controllers]
+  V --> C
+  C --> Z[Zod workspace validators]
   C --> S[Domain services]
-  S --> M[Mongoose]
-  C --> M
-  Auth --> M
+  C -->|Dashboard aggregation| M[Mongoose models]
+  S --> M
+  Auth -->|Active account| M
   M --> DB[(MongoDB)]
 ```
 
@@ -139,12 +189,43 @@ stateDiagram-v2
 
 The assignee or an administrator can advance an incident. Resolving requires a root cause and resolution notes. Reopening preserves the previous resolution in history and removes it from current MTTR. A subsequent resolution measures elapsed time from the original report.
 
+### Role-based permissions
+
+| Action | Admin | Member |
+| --- | --- | --- |
+| Read incidents, comment, view activity and analytics | All non-deleted incidents | Same |
+| View services | Active and inactive | Active catalog only |
+| Create, edit or deactivate services | Yes | No |
+| Report and assign | Leave unassigned or choose any active user | Leave unassigned or assign to self |
+| Change assignment | Assign or reassign | Claim unassigned work for self |
+| Edit details | Any non-deleted incident | Assigned work or own unassigned report |
+| Advance status or resolve | Any eligible incident | Assigned work only |
+| Reopen or soft-delete | Yes, with a reason required for reopening | No |
+
 ### Database design
+
+The four application collections are `users`, `services`, `incidents` and `counters`. Only the optional demo uses `demo_seeds` to track seed completion.
+
+```mermaid
+erDiagram
+  USER ||--o{ SERVICE : owns
+  USER ||--o{ SERVICE : creates
+  SERVICE ||--o{ INCIDENT : has
+  USER ||--o{ INCIDENT : reports
+  USER o|--o{ INCIDENT : handles
+  USER o|--o{ INCIDENT : resolves
+  INCIDENT ||--|{ ACTIVITY : embeds
+  USER ||--o{ ACTIVITY : performs
+```
+
+Activity entries live inside incident documents. The counter allocates numbers independently of these relationships.
 
 - **User** stores an account, password hash, role and active flag.
 - **Service** references its owner and creator, both users.
 - **Incident** references a service, reporter, optional assignee and resolver. Embedded activity records hold actors, timestamps, comments and changes. Version checks protect concurrent edits.
 - **Counter** uses an atomic MongoDB increment to allocate numbers such as `INC-0031`. A failed creation can leave a gap.
+
+Unique indexes protect email addresses, service names and incident numbers. Compound indexes support recent, status, severity, service and user queries. Updates match the current version and append activity in one write. A competing edit returns HTTP 409. Comments append atomically.
 
 See [architecture and trade-offs](docs/architecture.md) for the permissions and consistency rules.
 
@@ -153,13 +234,24 @@ See [architecture and trade-offs](docs/architecture.md) for the permissions and 
 ```text
 client/
   src/
-    components/  context/  hooks/  layouts/
-    pages/       services/ utils/
+    components/  Shared widgets, charts and incident views
+    pages/       Route screens
+    layouts/     Authentication and workspace navigation
+    context/     Session state
+    hooks/       Data loading and mutations
+    services/    HTTP clients
+    utils/       Formatting and permission helpers
 server/
   scripts/       Demo database, seeds and administrator promotion
   src/
-    config/      controllers/  middleware/  models/
-    routes/      services/     utils/       validators/
+    routes/      Express endpoints
+    middleware/  Session, role and readiness checks
+    controllers/ HTTP request and response handling
+    services/    Business rules and database operations
+    models/      Mongoose schemas and indexes
+    validators/  Zod request schemas
+    config/      Environment and database connection
+    utils/       Tokens and HTTP helpers
   tests/         API and database tests
 docs/            Design, API, testing, AI log and screenshots
 ```
@@ -176,16 +268,27 @@ if (-not (Test-Path -LiteralPath server/.env)) {
 
 Edit [the example settings](server/.env.example) in your private **server/.env** copy.
 
-| Variable | Local example or instruction |
-| --- | --- |
-| NODE_ENV | `development` |
-| PORT | `5000` for Express |
-| CLIENT_URL | `http://localhost:5173` exactly, without a trailing slash |
-| MONGODB_URI | `mongodb://127.0.0.1:27017/incidentflow` or your private Atlas URI |
-| JWT_SECRET | Generate a separate random 32-byte secret encoded as hex. Validation requires at least 32 characters and 10 distinct characters. |
-| BCRYPT_SALT_ROUNDS | Optional integer from 10 to 15, default 12 |
+### Environment variables
 
-Run `npm run dev` at the root. Open [the client](http://localhost:5173) and register a member. [Health](http://localhost:5000/api/health) checks Express and [readiness](http://localhost:5000/api/ready) checks MongoDB. Startup leaves the database unseeded.
+| Variable | Purpose | Required | Safe example |
+| --- | --- | --- | --- |
+| NODE_ENV | Runtime mode | Yes | `development` |
+| PORT | API port | Yes | `5000` |
+| CLIENT_URL | Exact allowed browser origin | Yes | `http://localhost:5173` |
+| MONGODB_URI | Server database | Yes | `mongodb://127.0.0.1:27017/incidentflow` |
+| JWT_SECRET | Server signing key | Yes | `<private random hex string>` |
+| BCRYPT_SALT_ROUNDS | Password hashing cost | Optional, 10–15 | `12` |
+| VITE_API_URL | Public client API base | Optional | `http://localhost:5000/api` |
+| VITE_DEV_PORT | Vite port in the shell | Optional | `5173` |
+| DEMO_DB_PORT | Temporary database port | Optional | `27019` |
+| DEMO_ADMIN_PASSWORD | Initial demo admin password | First demo seed only | `<temporary admin password>` |
+| DEMO_MEMBER_PASSWORD | Initial demo member password | First demo seed only | `<different temporary password>` |
+
+Use the PowerShell JWT_SECRET command in [Quick demo](#quick-demo) to generate 32 random bytes as hex in the current shell. For persistent use, generate and save a separate secret privately in server/.env. Validation requires at least 32 characters and 10 distinct characters. Keep client settings in the shell or client/.env.local. Never place secrets in Vite variables.
+
+## Running the application
+
+Run `npm run dev` at the root. The API runs at http://localhost:5000/api. Open [the client](http://localhost:5173) and register a member. [Health](http://localhost:5000/api/health) checks Express and [readiness](http://localhost:5000/api/ready) checks MongoDB. Startup leaves the database unseeded.
 
 ### Promote an administrator
 
@@ -207,9 +310,9 @@ All routes use the `/api` prefix. See [API documentation](docs/api-documentation
 | `GET /users`, `GET /dashboard/summary` | Directory and workspace metrics |
 | `GET /services`, `POST /services`, `GET /services/:id`, `PATCH /services/:id` | Service catalog |
 | `GET /incidents`, `POST /incidents`, `GET /incidents/:id`, `PATCH /incidents/:id`, `DELETE /incidents/:id` | Search, report, edit and soft-delete |
-| Under `/incidents/:id` — `PATCH /assign`, `PATCH /status`, `POST /comments`, `GET /activity` | Ownership, lifecycle and timeline |
+| `PATCH /incidents/:id/assign`, `PATCH /incidents/:id/status`, `POST /incidents/:id/comments`, `GET /incidents/:id/activity` | Ownership, lifecycle and timeline |
 
-## Testing
+## Testing and debugging
 
 ```powershell
 npm test
@@ -218,23 +321,27 @@ npm run lint
 client/node_modules/.bin/oxlint.cmd server/src server/scripts server/tests server/vitest.config.js
 ```
 
-**96 tests passed across six suites.** The production client build and both lint checks passed. Tests launch disposable local MongoDB processes. Browser checks run separately. See [verification results and coverage limits](docs/testing.md).
+**96 tests passed across six suites.** Configuration unit tests (10), health (5), database operations (2), authentication and permissions (29), workspace APIs and workflows (47) and the demo seed (3) cover validation, persistence, concurrent changes and analytics. The production build writes to `client/dist`. The build and both lint checks passed. Tests launch disposable local MongoDB processes. Codex ran these checks and separate Edge workflows at mobile, tablet and desktop widths. Namrata confirmed startup on her laptop. See [verification results and coverage limits](docs/testing.md).
 
 ## Security
 
-Passwords are hashed with bcrypt. An eight-hour signed JWT travels in an HTTP-only, SameSite=Lax cookie with Secure enabled in production. The API verifies the session and current account, checks roles and ownership, validates inputs and requires the configured origin on writes. Login and registration are rate limited. Keep secrets out of Git and all client-side Vite settings.
+Passwords are hashed with bcrypt. An eight-hour signed JWT travels in an HTTP-only, SameSite=Lax cookie with Secure enabled in production. The API verifies the session and current account, checks roles and ownership, validates inputs and requires the configured origin on writes. Zod rejects unexpected fields. Profile responses omit password hashes. Login and registration share a limit of 15 attempts per IP per 15 minutes. Keep secrets out of Git and all client-side Vite settings.
 
-## AI-assisted development
+## AI development experience
 
-Codex assisted with implementation, debugging, tests, browser checks and documentation. The [development log](docs/ai-usage.md) distinguishes these checks from independent review. No verified Code0 activities have been recorded.
+Namrata installed the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and opened the workspace. Authentication and provider configuration issues prevented successful development use. The requested Code0 activities remain incomplete.
+
+OpenAI Codex assisted with project setup, MongoDB configuration, authentication, incident workflows and testing. The [AI development log](docs/ai-usage.md) records five activities, decisions, outcomes and who verified each one.
 
 ## Known limitations
 
-All active users share one workspace. People report incidents manually. The application does not monitor infrastructure or synchronize other users' changes live. Embedded activity history is bounded by MongoDB's document size limit. Rate limits are local to one server process.
+- All users share one workspace. Incident reporting is manual and there are no infrastructure probes, live WebSocket updates or email alerts.
+- The demo database disappears on shutdown. Embedded timelines are subject to MongoDB's document size limit.
+- Rate limits are local to one process. A production deployment needs HTTPS, browser route fallback and same-site cookie configuration. Hosted operation has not been verified.
 
 ## Future improvements
 
-Real-time notifications, monitoring integrations, multiple workspaces, email notifications and advanced incident reporting.
+Real-time notifications, monitoring integrations, Slack and email alerts, multiple team workspaces, SLA tracking and advanced incident reporting.
 
 ## Author
 

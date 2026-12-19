@@ -1,4 +1,10 @@
-﻿# Verification
+# Testing and debugging
+
+The automated checks and browser sessions below were run by Codex. Independent review of individual workflows has not been reported.
+
+## Strategy
+
+Vitest unit tests exercise the environment parser. Supertest sends HTTP requests through Express middleware, controllers and services. Database tests use real Mongoose operations on local disposable MongoDB processes. Separate Playwright checks in headless Microsoft Edge cover rendered pages, forms and navigation. The browser harness is separate from the repository's npm test command.
 
 ## Reproduce automated checks
 
@@ -25,25 +31,25 @@ Vitest disables environment file loading. Database suites create temporary Mongo
 | demo.test.js | 3 | Seed restrictions, preservation of unrelated data and passwords, repeat runs, timeline ordering, resolution durations, aggregate and daily counts, recent records and next incident number |
 | **Total** | **96** | **6 files passed** |
 
-Vite built the production client. Client and server Oxlint checks passed. The Phase 2 startup check also verified retry after initial connection failure and HTTP and database shutdown.
+The final Windows run used Node.js 22.12.0 and npm 11.5.2. All 96 tests passed in 26.00 seconds. The Vite production build, frontend Oxlint and backend Oxlint each exited with code 0.
 
-## Phase 7 clean installation
+## Clean installation and demo
 
-Codex copied the intended project source and lockfiles to a new directory outside the working repository on Windows with Node.js 22.12.0 and npm 11.5.2. The copy excluded dependencies, private environment files, builds and local data. This checked the local submission files. A public GitHub clone and another machine were not tested.
+The initial launch in the working directory stopped because Vite detected another dev server for that project. Codex left that session running and copied tracked files into a new temporary directory without dependencies, local data or private configuration. The three [installation commands](../README.md#installation) succeeded. Each npm install audit reported zero known vulnerabilities.
 
-All three npm ci commands passed. npm reported zero known vulnerabilities for each install. The six suites above, production build, client lint and server lint passed.
+Codex ran `npm run demo:db`, `npm run seed:demo` and `npm run dev` using the [alternate ports](../README.md#alternate-ports) with generated temporary credentials. Both health and readiness returned HTTP 200.
 
-Two repeat runs hit test time limits during CLI startup. Administrator promotion exceeded five seconds and two consecutive service seeds exceeded their combined 15 seconds. Each child process now has a 15-second limit. Those tests allow 20 and 35 seconds respectively including database assertions. Vitest uses at most two workers to limit parallel MongoDB startups. The assertions are unchanged.
+| Final check | Observed result |
+| --- | --- |
+| Browser | The fictional admin signed in through the form and the dashboard displayed INC-0030. The resolved detail page showed Resolution time with no horizontal overflow at 375, 768, 1366 and 1440 pixels. No page exceptions were recorded. |
+| Authenticated API requests through Playwright | Member login succeeded. Creating a service and deleting an incident as that member each returned 403. |
+| Reporting and search | The admin created INC-0031 and assigned it to the member. Combined title, P1, Open and Staging filters returned only that report. |
+| Workflow | Skipping directly to Monitoring returned 400. The assignee advanced through Investigating, Identified and Monitoring, then resolved with a root cause and resolution notes. |
+| Dashboard summary | Total, active, resolved and unresolved P1 counts changed from 30/10/20/2 to 31/11/20/3 after creation and 31/10/21/2 after resolution. |
 
-The default ports were occupied. The verification harness stopped at its port check before accessing that session. With the [alternate port settings](../README.md#alternate-ports), npm run demo:db started on 27149, npm run seed:demo created the fictional dataset and npm run dev started the API on 5087 and Vite on 5187. The harness generated temporary passwords in memory in place of interactive input.
+The [screenshots](../README.md#screenshots) illustrate a separate demo run where an existing incident was resolved. No new incident was added in that gallery.
 
-Headless Edge signed in as the fictional admin, loaded the dashboard and opened INC-0030. After a comment and status changes, the [timeline](screenshots/07-activity-timeline.png) displayed **Resolution time** with a formatted value. Reopening preserved the same label in the prior resolution snapshot. No unexpected browser console or page errors were recorded.
-
-## Phase 6 results
-
-Codex ran the suite above, the production build and both lint checks successfully. At the root, client and server, npm ls --depth=0 and npm ci --dry-run --offline --no-audit succeeded. Each npm audit reported zero known vulnerabilities. This checked lockfile consistency and installed dependencies. A clean installation on another machine remains unverified.
-
-The following were separate Playwright runs in headless Microsoft Edge, using npm run dev and disposable loopback databases. The browser harness ran during QA and is outside the Vitest suite.
+## Earlier browser regression checks
 
 | Area | Observed result |
 | --- | --- |
@@ -53,49 +59,22 @@ The following were separate Playwright runs in headless Microsoft Edge, using np
 | Dashboard | Checked empty and populated views, filtered links and changes after writes. Compared persisted data with API metrics in Vitest. The [desktop overview](screenshots/03-dashboard.png) shows 10 active and 20 resolved. After resolving INC-0030, [analytics](screenshots/09-analytics.png) shows 9 active and 21 resolved. |
 | Navigation | Pagination, sorting, recovery from page 900, mobile drawer, keyboard focus, Escape and dialog focus return passed. Blocked requests and database shutdown exercised recovery and availability messages. |
 | Layout | Checked login, registration and ten workspace or fallback routes at 375, 768, 1366 and 1440 pixels. No horizontal page overflow detected. Checked chart sizes, desktop table cells, field labels and dialogs. No unexpected browser console or page errors recorded. |
-| Demo | Launched the temporary database entry point on port 27019 and ran npm run seed:demo successfully. Captured ten numbered screenshots using a separate disposable instance at 1440 × 1120 and a 375 × 812 mobile viewport with full-page capture. |
 
-Two failures were corrected. Some generated records initially fell outside the UTC trend window. The corrected data includes all 30 creations in the 30-day summary. Posting a comment and immediately advancing status exposed a stale version conflict (409). The detail controls now wait for refreshed data. Repeating the comment, status changes and resolution passed.
+## Debugging record
 
-Checks did not cover live Atlas, deployed HTTPS, other browser engines, physical devices, screen readers or exhaustive visual overlap detection. The candidate still needs to review the implementation and verify it independently.
+- **Stale version after a comment.** An immediate status change sent the previous version and returned 409. The detail page now waits for both the record and timeline to refresh. Repeating the comment and resolution sequence passed.
+- **Demo trend boundary.** Some generated timestamps fell outside the 30 UTC dates in the summary. Adjusting the offsets brought all 30 creations into the window. The seed test compares each day's totals with stored documents.
+- **CLI timeouts.** Earlier repeat runs exceeded five seconds for promotion and 15 seconds for two service seed calls. Each child process now has a 15-second limit. The enclosing tests allow 20 and 35 seconds respectively. Vitest uses at most two workers to reduce simultaneous database startups.
+- **Concurrent changes.** The workspace suite checks simultaneous incident creation, competing edits and claims, and parallel comments. Competing versioned writes yield one success and one conflict. Both append-only comments persist.
 
-## Phase 4 database and API checks
+## Reproduce the browser checks
 
-The workspace suite registers four users through the real auth routes. It changes roles and account state only in its dedicated disposable database. It creates ten incidents in parallel and verifies distinct sequential numbers. Two claimants compete for one incident and two edits target one version. Each race has one success and one conflict, with no extra activity. Concurrent comments both persist.
+1. Follow the [quick demo](../README.md#quick-demo). Use separate browser profiles for the administrator and a member.
+2. Verify that the admin sees 30 reports and 10 active incidents. Create a staging incident, assign it to the member and search for its number with severity and environment filters.
+3. As the assignee, add a note and follow each status step. Resolve with a root cause and notes. Check the activity history and updated counts.
+4. Reopen as admin and check that the previous resolution remains visible. Confirm that the member cannot delete the incident or create services.
+5. Repeat navigation at 375, 768, 1366 and 1440 pixels. Check the drawer, keyboard focus, dialog dismissal with Escape, chart sizing and page overflow.
 
-The suite checks the prior resolution snapshot after reopening, verifies deletion via a direct database read and confirms that deleted records disappear from API reads, counts and comment writes. The seed command runs twice in isolation without overwriting an inactive service. Calls without confirmation fail.
+## Coverage limits
 
-## Phase 5 checks
-
-The four new dashboard tests verify authentication, 30 zero-filled UTC dates, totals beyond the first page, active filtering, per-service counts, deletion exclusion, reopening, invalid intervals and the distinction between historical MTTR and recent trends. The existing outage case covers the protected summary route. Authentication tests check the safe profile field list including createdAt.
-
-Headless Microsoft Edge used the root development command with isolated MongoDB instances and temporary test configuration. The following browser checks ran separately from Vitest.
-
-| Scenario | Observed result |
-| --- | --- |
-| Registration, session refresh, CLI promotion, login and logout | Passed with separate admin and member sessions |
-| Empty workspace and missing services | First-use guidance appeared before service creation |
-| Service management | Created, edited, deactivated and reactivated a service through the admin UI. Member creation control was absent. |
-| Incident forms and recovery | Inline validation worked. A failed create retained the title, rapid double submission sent one create request, and changing assignment retained an unsaved title. |
-| List and navigation | Title search, severity and status filters, filtered dashboard links, sorting, page size, next page, reset and My Incidents passed |
-| Investigation | Member claimed a report, added a comment and completed all valid stages. A blocked comment request retained its text. Required resolution fields were enforced. |
-| Results | Details displayed the duration and resolution notes. Dashboard showed one resolved incident and a sub-minute MTTR. Admin reopening removed that MTTR, restored active counts and recorded the reason. |
-| Permissions and deletion | Unauthorized edit, delete and reopen controls were absent. Admin reassignment, cancellation and confirmed deletion worked. |
-| Outages | Blocking API traffic showed session recovery. Retry succeeded after unblocking. Stopping MongoDB showed unavailable database status. |
-| Responsive layouts | Dashboard, incidents, creation, detail, services, analytics, profile and assigned work fit at 375, 768 and 1440 pixels. Mobile drawer navigation and Escape worked. No unexpected console warnings or errors were observed in the final runs. |
-
-The screenshot run inserted 37 fictional incidents into a separate temporary MongoDB instance. It exercised the 30-day selector and captured the nine requested desktop and mobile screenshots. These fixtures are absent from the application and startup scripts. Browser checks were run from a temporary harness and are not included in npm test. Reproduce the core workflow with the [demo instructions](../README.md#demonstrate-the-workflow).
-
-## Earlier Edge browser checks
-
-A separate headless Edge run exercised npm run dev with an isolated MongoDB instance and ephemeral test settings. These checks are separate from the earlier Vitest suite.
-
-1. Visited /dashboard while signed out and observed the login redirect. Captured [login](screenshots/login.png) and [registration](screenshots/register.png) at 1440 × 900.
-2. Switched to 375 × 812, checked [mobile registration](screenshots/mobile-register.png), toggled password visibility and confirmed mismatched passwords were rejected. Registered a member and checked for horizontal overflow on registration and dashboard.
-3. Reloaded the [dashboard](screenshots/dashboard.png) and verified the session survived and localStorage was empty. Visiting /login returned the signed-in user to /dashboard.
-4. Logged out, triggered duplicate registration and invalid login feedback, then signed in successfully. An unknown path showed the 404 page.
-5. Blocked API requests and observed the session retry page with unknown database status. Unblocked requests and recovered the session using Retry session. Stopped the disposable database and verified that the API remained connected while MongoDB showed unavailable.
-
-Atlas access, a deployed HTTPS environment and interactive testing by the candidate remain unverified.
-
-The Phase 4 Edge regression run repeated the existing authentication and outage checks without changing the frontend. It promoted the temporary account via the CLI and used credentialed browser fetch requests to create a service, report and assign an incident, add a note, advance through resolution, reopen, inspect history and soft delete. The final list excluded the deleted incident. These browser requests exercise the API directly from the existing dashboard.
+No personal Atlas database was used. Live Atlas connectivity, hosted HTTPS, other browser engines, physical mobile devices, screen readers and multi-server operation remain unverified. A temporary copy on the same Windows machine does not establish compatibility with another operating system.

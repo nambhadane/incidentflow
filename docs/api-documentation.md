@@ -1,6 +1,6 @@
-﻿# HTTP API
+# HTTP API
 
-The example base URL is http://localhost:5000/api. Browser requests include credentials. POST requests require an Origin header matching CLIENT_URL exactly. Use application/json for registration and login. Responses use JSON and authentication responses disable caching.
+The example base URL is http://localhost:5000/api. Browser requests include credentials. POST, PATCH and DELETE requests require an Origin header matching CLIENT_URL exactly. Use application/json for registration and login. Responses use JSON and authentication responses disable caching.
 
 ## Endpoints
 
@@ -21,8 +21,8 @@ POST /api/auth/register with the following shape. Replace the password placehold
 
 ```json
 {
-  "name": "Alex Morgan",
-  "email": "alex@example.org",
+  "name": "Casey Morgan",
+  "email": "casey@example.org",
   "password": "<your private password>"
 }
 ```
@@ -33,8 +33,8 @@ Example 201 response body. The browser receives the session via Set-Cookie.
 {
   "user": {
     "id": "0123456789abcdef01234567",
-    "name": "Alex Morgan",
-    "email": "alex@example.org",
+    "name": "Casey Morgan",
+    "email": "casey@example.org",
     "role": "member",
     "createdAt": "2026-12-01T09:00:00.000Z",
     "lastLogin": null
@@ -47,7 +47,7 @@ Example 201 response body. The browser receives the session via Set-Cookie.
 POST /api/auth/login accepts only the email and password.
 
 ```json
-{ "email": "alex@example.org", "password": "<your private password>" }
+{ "email": "casey@example.org", "password": "<your private password>" }
 ```
 
 Login returns the same profile shape with lastLogin set to an ISO timestamp. GET /api/auth/me takes no body. The browser sends the HTTP-only session cookie automatically. Incorrect credentials return HTTP 401.
@@ -185,6 +185,18 @@ console.table(await call(path + '/activity'));
 Resolution requires nonempty rootCause and resolution. preventiveAction is optional. Each is limited to 5000 characters. Only admins can reopen a resolved incident, with a reason of 1–2000 characters. To test soft deletion on this sample, run `await call(path, 'DELETE')` and verify subsequent detail reads return 404.
 
 ### Errors
+
+For example, `GET /api/incidents?severity=P9` with a valid session returns HTTP 400.
+
+```json
+{ "error": "Invalid or missing field: severity" }
+```
+
+A member attempting `POST /api/services` receives HTTP 403.
+
+```json
+{ "error": "Access denied." }
+```
 
 Errors use a JSON error string. Invalid fields, bad references and illegal transitions return 400. Missing authentication returns 401. Forbidden actions return 403. Missing, hidden and deleted records return 404. Duplicate names, stale versions and competing claims return 409. Readiness failures return 503. Unexpected server failures return 500 without internal details.
 

@@ -1,29 +1,19 @@
-﻿# AI development log
+# AI development experience
 
-Codex assisted with the Phase 1 scaffold, the Express and React integration, dependency troubleshooting, automated tests, browser checks and documentation.
+## Code0 setup
 
-In Phase 2, Codex implemented environment validation, Mongoose connection handling, readiness checks, UI indicators and isolated tests. Codex ran the test suite and verified local failure and recovery paths with disposable MongoDB processes. These checks do not establish Atlas connectivity.
+Namrata Bhadane installed the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0), opened the IncidentFlow workspace, reviewed the available AI provider settings and attempted authentication. Authentication and provider configuration issues prevented successful development use. **No Code0 development activities were completed.** The requested three to five Code0 examples remain outstanding.
 
-In Phase 3, Codex added the user model, authentication endpoints, role middleware, CLI promotion, React routes and forms. Codex ran tests in isolated MongoDB instances and exercised the UI in headless Edge. A failing outage check exposed missing cookie configuration in the earlier test setup. The app factory now accepts a single configuration object. The test suite checks that logout still works without a database. These are Codex-assisted checks. Candidate verification should be recorded separately.
+## Development with OpenAI Codex
 
-In Phase 4, Codex implemented service, user directory and incident APIs. It added a counter for concurrent creation, version checks for edits and claims, and embedded history for atomic updates. It tested competing requests and lifecycle permissions with disposable MongoDB processes and updated the API documentation. These checks were performed by Codex. They do not represent personal verification by the candidate or use of Code0.
+The following entries describe work performed with Codex. Namrata separately confirmed that she started the application successfully on her laptop. The automated tests, scripted browser checks and clean installation checks below were run by Codex.
 
-In Phase 5, Codex integrated the React dashboard, services, incident workflows and analytics with the existing APIs. It added the MongoDB summary aggregation, verified deleted and reopened records against isolated databases, and exercised admin and member workflows in headless Edge. It also captured screenshots using fictional demonstration data and separated Recharts into a lazy-loaded bundle. These automated checks are distinct from the candidate's own review.
+| Development activity | Tool | Assistance received | Decision | Verification | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| Initialize the MERN application | OpenAI Codex | Set up React, Vite, Express and root scripts. | Separate the Express app factory from process startup so Supertest can exercise routes directly. | Codex started both processes, checked health and built the client. | One development command runs the client and API. |
+| Connect MongoDB and validate settings | OpenAI Codex | Added Zod configuration checks, Mongoose startup, retries and a readiness ping. | Keep liveness available during database outages and report invalid field names without their values. | Codex tested invalid configuration, disconnected readiness and document writes, reads, updates and deletion on temporary MongoDB. | Database-dependent requests return 503 when unavailable. |
+| Authenticate and authorize users | OpenAI Codex | Implemented bcrypt hashing, signed cookie sessions, origin checks and role guards. | Check the current database account on protected requests and restrict promotion to a local operator command. | Codex tested duplicate registration, invalid sessions, role changes, permissions and throttling. | Member accounts cannot perform administrator-only operations. |
+| Integrate incident management with React | OpenAI Codex | Connected forms, assignment, investigation notes, resolution, timelines and dashboard metrics to the API. | Embed events with each incident and use version checks for conflicting writes. | Codex tested simultaneous edits and claims, status rules, reopening, deletion and dashboard counts. Codex also exercised admin and member workflows in Edge. | The UI shows stored incident history and recalculated metrics. |
+| Debug and refactor | OpenAI Codex | Reproduced a stale version conflict after a comment and found demo records outside the trend window. | Wait for refreshed data before enabling the next action and constrain fictional timestamps to the reporting window. | Codex repeated the comment-to-resolution flow, compared daily totals to stored records and reran all six suites. | The sequence passed and all 30 demo reports appeared in the 30-day trend. |
 
-## Phase 6 assistance by Codex
-
-Codex reviewed the workspace, tightened form and request handling, added the opt-in demo and its integration tests and ran the checks in [testing.md](testing.md). The initial demo check exposed a UTC date boundary error. A browser run then reproduced a stale version conflict immediately after a comment. Codex adjusted the timestamps and refresh handling and repeated the checks. Codex captured the ten numbered screenshots from Edge using fictional records. These are automated checks run by Codex. Candidate review and independent verification are pending.
-
-## Phase 7 assistance by Codex
-
-Codex replaced generated timeline labels with explicit text, reviewed repository contents, revised both READMEs and checked a clean local copy. Existing sessions occupied the default ports, so Codex added optional local port settings and used a separate temporary database. Codex tested the demo in Edge, refreshed the workspace screenshots and checked the resolution label after reopening. After two CLI tests timed out on repeat runs, Codex bounded child process execution and limited concurrent test workers. See [clean installation results](testing.md#phase-7-clean-installation).
-
-## Code0 VS Code extension
-
-No verified Code0 activities have been recorded yet. During development, record 3–5 real activities using the following fields. Include only checks personally performed and omit credentials or private data.
-
-- Task and relevant file
-- Code0 suggestion and how it helped
-- Changes accepted, revised or rejected and why
-- Independent check, expected behavior and observed result
-- Final outcome
+See [testing and debugging](testing.md) for the commands, observed results and coverage limits.

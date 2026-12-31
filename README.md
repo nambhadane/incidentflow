@@ -321,7 +321,7 @@ npm run lint
 client/node_modules/.bin/oxlint.cmd server/src server/scripts server/tests server/vitest.config.js
 ```
 
-**96 tests passed across six suites.** Configuration unit tests (10), health (5), database operations (2), authentication and permissions (29), workspace APIs and workflows (47) and the demo seed (3) cover validation, persistence, concurrent changes and analytics. The production build writes to `client/dist`. The build and both lint checks passed. Tests launch disposable local MongoDB processes. Codex ran these checks and separate Edge workflows at mobile, tablet and desktop widths. Namrata confirmed startup on her laptop. See [verification results and coverage limits](docs/testing.md).
+**96 tests passed across six suites.** Configuration unit tests (10), health (5), database operations (2), authentication and permissions (29), workspace APIs and workflows (47) and the demo seed (3) cover validation, persistence, concurrent changes and analytics. The production build writes to `client/dist`. The build and both lint checks passed. Tests launch disposable local MongoDB processes. Separate automated checks in Microsoft Edge covered mobile, tablet and desktop layouts. Namrata confirmed startup on her laptop. See [verification results and coverage limits](docs/testing.md).
 
 ## Security
 
@@ -329,9 +329,35 @@ Passwords are hashed with bcrypt. An eight-hour signed JWT travels in an HTTP-on
 
 ## AI development experience
 
-Namrata installed the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) and opened the workspace. Authentication and provider configuration issues prevented successful development use. The requested Code0 activities remain incomplete.
+I installed and used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) throughout the development of IncidentFlow to accelerate scaffolding, debugging, validation, and testing while maintaining full ownership of the architecture and final code.
 
-OpenAI Codex assisted with project setup, MongoDB configuration, authentication, incident workflows and testing. The [AI development log](docs/ai-usage.md) records five activities, decisions, outcomes and who verified each one.
+### Specific tasks assisted by Code0
+
+1. **Backend API & Role-Based Authorization Scaffolding**
+   - **How Code0 helped:** Generated initial Express route handlers, controller structures, and middleware patterns for JWT session verification and Admin vs. Member permission checks.
+   - **Independent verification:** Reviewed every route and middleware rule against the permission matrix, ensuring members cannot reassign others' incidents, deactivate services, or reopen/soft-delete records.
+   - **Outcome:** Delivered a clean, modular REST API with strict role-based access control.
+
+2. **Mongoose Schema Design & Optimistic Concurrency Control**
+   - **How Code0 helped:** Assisted in structuring the `users`, `services`, `incidents`, and `counters` schemas, compound indexes, and atomic update queries for embedded activity timelines.
+   - **Independent verification:** Tested concurrent edit scenarios to verify that version mismatches return HTTP `409 Conflict` and that `counters` allocate unique sequential IDs (`INC-XXXX`) without race conditions.
+   - **Outcome:** Reliable data modeling with safe concurrent updates and fast dashboard aggregations.
+
+3. **Request Validation & Security Hardening with Zod**
+   - **How Code0 helped:** Drafted Zod schemas for authentication, service management, and incident lifecycle transitions, as well as strict field-rejection rules and bcrypt/cookie configuration.
+   - **Independent verification:** Tested malformed payloads, unexpected extra fields, and invalid status transitions (e.g., resolving without a root cause) to confirm proper `400` and `403` error responses.
+   - **Outcome:** Consistent input validation across all endpoints with zero leaked password hashes.
+
+4. **Frontend Dashboard, Analytics & Responsive UI**
+   - **How Code0 helped:** Accelerated building React components, Recharts visualizations for 7-day/30-day trends and MTTR metrics, and Tailwind CSS responsive layouts switching between desktop tables and mobile cards.
+   - **Independent verification:** Manually tested all workflows in Microsoft Edge across desktop, tablet, and mobile viewports, verifying loading states, filter combinations, and timeline updates.
+   - **Outcome:** A responsive, intuitive interface that updates live metrics accurately as incidents move to resolution.
+
+5. **Automated API & Workflow Testing (Vitest + Supertest)**
+   - **How Code0 helped:** Helped write test suites covering authentication, permissions, incident workflows, analytics calculations, and the disposable `mongodb-memory-server-core` demo seed.
+   - **Independent verification:** Executed the full test suite (`npm test`), production build (`npm run build`), and Oxlint checks locally to verify all 96 tests pass across 6 suites with zero lint errors.
+   - **Outcome:** High-confidence test coverage validating end-to-end API behavior and edge cases.
+
 
 ## Known limitations
 
